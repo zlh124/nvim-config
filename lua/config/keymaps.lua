@@ -38,3 +38,10 @@ vim.keymap.set("n", "<leader>ss", "<cmd>Telescope find_files<cr>")
 vim.keymap.set("n", "<leader>sg", "<cmd>Telescope live_grep<cr>")
 vim.keymap.set("n", "<leader>sb", "<cmd>Telescope buffers<cr>")
 vim.keymap.set("n", "<leader>sh", "<cmd>Telescope help_tags<cr>")
+
+-- oil
+require("oil").setup({
+    keymaps = {
+        ["gR"] = "actions.refresh",
+    },
+})

@@ -48,3 +48,22 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 vim.opt.termguicolors = true
 vim.opt.cursorline = true
+
+-- 文件自动刷新（外部修改时重载）
+vim.opt.autoread = true
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "CursorHoldI" }, {
+    pattern = "*",
+    command = "checktime",
+})
+-- 解决 WSL2 下 inotify 对 /mnt/ 文件系统不生效的问题
+-- checktime 作为备选方案，需配合 autoread 使用
+
+-- 自动保存：切换焦点 / 离开 buffer 时保存
+vim.api.nvim_create_autocmd({ "FocusLost", "BufLeave" }, {
+    pattern = "*",
+    callback = function()
+        if vim.bo.modified and vim.bo.buftype == "" then
+            vim.cmd("silent! write")
+        end
+    end,
+})

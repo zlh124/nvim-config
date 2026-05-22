@@ -1,4 +1,6 @@
 require("config.options")
+require("config.ime")
 require("config.lazy")
 require("config.session")
 require("config.keymaps")
+require("config.wrap")

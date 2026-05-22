@@ -35,14 +35,19 @@ vim.api.nvim_create_autocmd("User", {
         if vim.fn.filereadable(sessfile) == 1 then
             local ok, err = pcall(vim.cmd, "source " .. sessfile)
             if not ok then
-                vim.notify("Session 加载失败: " .. err, vim.log.levels.WARN)
+                vim.notify("Session 加载失败：" .. err, vim.log.levels.WARN)
             else
                 -- 延迟触发 filetype 让 treesitter 完全加载后再挂载
                 vim.defer_fn(function()
                     -- 重新应用折叠设置（session 会覆盖）
                     vim.opt.foldmethod = "expr"
                     vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-                    vim.cmd("doautocmd BufRead")
+                    vim.cmd("doautoall BufRead")
+                    -- 修复 signcolumn 被 oil.nvim 等插件设为 "no" 导致断点不可见
+                    vim.opt.signcolumn = "auto"
+                    for _, win in ipairs(vim.api.nvim_list_wins()) do
+                        pcall(vim.api.nvim_win_set_option, win, "signcolumn", "auto")
+                    end
                 end, 100)
             end
             return
@@ -62,11 +67,17 @@ vim.api.nvim_create_autocmd("User", {
 -- 退出时保存
 vim.api.nvim_create_autocmd("VimLeavePre", {
     callback = function()
+        -- 强制删除所有终端 buffer，避免 session 恢复时残留终端导致冲突
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+            if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == "terminal" then
+                pcall(vim.api.nvim_buf_delete, buf, { force = true })
+            end
+        end
         local cwd = vim.fn.getcwd()
         local file = session_file(cwd)
         local ok, err = pcall(vim.cmd, "mksession! " .. file)
         if not ok then
-            vim.notify("Session 保存失败: " .. err, vim.log.levels.WARN)
+            vim.notify("Session 保存失败：" .. err, vim.log.levels.WARN)
         end
     end,
 })
