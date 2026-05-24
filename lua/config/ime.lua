@@ -1,6 +1,11 @@
-local im_select = "/mnt/d/dev/tools/im-select.exe"
+local im_select = vim.env.IM_SELECT_EXE_PATH or "/mnt/d/dev/tools/im-select.exe"
 local default_ime = "1033"
 local saved_ime = nil
+
+-- 可执行文件不存在则不执行任何操作
+if vim.fn.executable(im_select) ~= 1 then
+    return
+end
 
 local function im_select_get()
     local output = vim.fn.system({ im_select })
