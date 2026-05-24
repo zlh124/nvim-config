@@ -33,18 +33,16 @@ return {
             require("onedark").load()
         end
     },
+
     {
         "itchyny/lightline.vim",
         lazy = false,
-        dependencies = { "navarasu/onedark.nvim" },
         init = function()
             vim.g.lightline = {
-                colorscheme = "onedark",
-                active = {
-                    left = { { "mode", "paste" }, { "readonly", "filename", "modified" } },
-                    right = { { "lineinfo" }, { "percent" }, { "fileformat", "fileencoding", "filetype" } }
-                }
+                --               colorscheme = "onedark",
+                separator = { left = "", right = "" },
+                subseparator = { left = "", right = "" },
             }
-        end
-    }
+        end,
+    },
 }

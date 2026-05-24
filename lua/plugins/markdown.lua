@@ -9,6 +9,15 @@ return {
                 --     style = "full",
                 --     cell = "padded",
                 -- },
+                latex = {
+                    enabled = false,
+                    render_modes = true,
+                    converter = { 'utftex', 'latex2text' },
+                    highlight = 'RenderMarkdownMath',
+                    position = 'center',
+                    top_pad = 0,
+                    bottom_pad = 0,
+                },
             })
         end,
     },

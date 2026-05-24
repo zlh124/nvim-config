@@ -9,7 +9,6 @@ return {
                 capabilities = capabilities,
                 settings = {
                     python = {
-                        pythonPath = vim.fn.exepath("python3"),
                         analysis = {
                             autoSearchPaths = true,
                             useLibraryCodeForTypes = true,
@@ -18,6 +17,17 @@ return {
                         },
                     },
                 },
+                before_init = function(params, config)
+                    local root = config.root_dir or vim.fn.getcwd()
+                    local candidates = { ".venv", "venv", "env" }
+                    for _, dir in ipairs(candidates) do
+                        local venv = vim.fn.finddir(dir, root .. ";")
+                        if venv ~= "" then
+                            config.settings.python.pythonPath = venv .. "/bin/python"
+                            return
+                        end
+                    end
+                end,
             })
             vim.lsp.enable("pyright")
 
@@ -38,6 +48,13 @@ return {
                 },
             })
             vim.lsp.enable("clangd")
+
+            -- Typos 拼写检查
+            vim.lsp.config("typos_lsp", {
+                capabilities = capabilities,
+                single_file_support = true,
+            })
+            vim.lsp.enable("typos_lsp")
         end,
     },
 }
