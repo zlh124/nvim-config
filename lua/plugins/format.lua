@@ -11,6 +11,7 @@ return {
                     cpp = { "clang_format" },
                     json = { "jq" },
                     markdown = { "prettier" },
+                    sh = { "shfmt" }
                 },
 
                 formatters = {
