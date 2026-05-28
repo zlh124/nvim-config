@@ -27,6 +27,10 @@ return {
                     Type = { fg = "#e5c07b" },
                     Constant = { fg = "#d19a66" },
                     Identifier = { fg = "#e06c75" },
+                    Pmenu = { fg = "#abb2bf", bg = "#3e4452" },
+                    PmenuSel = { fg = "#ffffff", bg = "#61afef", bold = true },
+                    PmenuSbar = { bg = "#2c323c" },
+                    PmenuThumb = { bg = "#528bff" },
                 }
             })
 
