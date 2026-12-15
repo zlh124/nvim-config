@@ -29,6 +29,22 @@ vim.diagnostic.config({
     virtual_text = {
         spacing = 4,
         prefix = "●",
+        format = function(diag)
+            local msg = diag.message
+            local width = vim.api.nvim_win_get_width(0)
+            local max = math.max(20, width - vim.fn.indent(vim.fn.line(".")) - 8)
+            if #msg <= max then
+                return msg
+            end
+            local lines = {}
+            local i = 1
+            while i <= #msg do
+                local chunk = msg:sub(i, i + max - 1)
+                table.insert(lines, chunk)
+                i = i + max
+            end
+            return table.concat(lines, "\n")
+        end,
     },
     signs = true,
     underline = true,
@@ -48,6 +64,17 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 vim.opt.termguicolors = true
 vim.opt.cursorline = true
+
+-- 文件类型识别：jsonc 扩展名与常见 jsonc 风格的配置文件
+vim.filetype.add({
+    extension = {
+        jsonc = "jsonc",
+    },
+    pattern = {
+        ["tsconfig.*%.json"] = "jsonc",
+        [".*%.jsonc"] = "jsonc",
+    },
+})
 
 -- 文件自动刷新（外部修改时重载）
 vim.opt.autoread = true

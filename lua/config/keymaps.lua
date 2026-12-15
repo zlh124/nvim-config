@@ -6,10 +6,20 @@ vim.keymap.set("n", "gd", vim.lsp.buf.definition, { desc = "Go to definition" })
 vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { desc = "Go to declaration" })
 
 -- 终端
-vim.keymap.set("n", "<F2>", "<cmd>ToggleTerm<cr>")
-vim.keymap.set("t", "<F2>", "<cmd>ToggleTerm<cr>")
-vim.keymap.set("n", "<leader>tf", "<cmd>ToggleTerm direction=float<cr>")
-vim.keymap.set("t", "<Esc>", "<C-\\><C-n>")
+vim.api.nvim_create_autocmd("TermOpen", {
+    pattern = "term://*toggleterm#*",
+    callback = function()
+        local opts = { buffer = 0 }
+        vim.keymap.set("t", "<esc>", [[<C-\><C-n>]], opts)
+        -- vim.keymap.set("t", "<C-h>", [[<Cmd>wincmd h<CR>]], opts)
+        -- vim.keymap.set("t", "<C-j>", [[<Cmd>wincmd j<CR>]], opts)
+        -- vim.keymap.set("t", "<C-k>", [[<Cmd>wincmd k<CR>]], opts)
+        -- vim.keymap.set("t", "<C-l>", [[<Cmd>wincmd l<CR>]], opts)
+        vim.keymap.set("t", "<C-e>", function()
+            vim.api.nvim_chan_send(vim.b.terminal_job_id, "\x1b")
+        end, { noremap = true, silent = true })
+    end,
+})
 
 -- md 渲染开关
 vim.keymap.set("n", "<leader>md", "<cmd>RenderMarkdown toggle<cr>")
@@ -26,9 +36,9 @@ vim.keymap.set("n", "<leader>b", dap.toggle_breakpoint)
 vim.keymap.set("n", "<leader>dr", dap.repl.open)
 
 -- format
-vim.keymap.set("n", "<leader>f", function()
+vim.keymap.set("n", "<A-S-f>", function()
     require("conform").format({ async = true })
-end)
+end, { desc = "Format buffer" })
 
 -- git
 vim.keymap.set("n", "<leader>g", "<cmd>Neogit<CR>")

@@ -1,31 +1,37 @@
 return {
     {
         "stevearc/conform.nvim",
-        event = "BufWritePre",
+        event = { "BufReadPre", "BufNewFile" },
         config = function()
             require("conform").setup({
                 formatters_by_ft = {
-                    python = { "ruff_format", "black" },
+                    python = { "ruff", "black" },
                     lua = { "stylua" },
                     c = { "clang_format" },
                     cpp = { "clang_format" },
+                    -- jq 的缩进自动跟随 shiftwidth（options.lua 中为 4）
                     json = { "jq" },
-                    markdown = { "prettier" },
+                    -- jsonc 含注释，jq 无法处理，用 prettier（parser 由 .jsonc 扩展名自动推断）
+                    jsonc = { "prettier" },
+                    markdown = { "prettier_md" },
                     sh = { "shfmt" }
                 },
 
                 formatters = {
+                    prettier = {
+                        -- jsonc 格式化使用 4 空格缩进
+                        prepend_args = { "--tab-width", "4" },
+                    },
                     clang_format = {
                         prepend_args = {
                             "--style",
                             "{BasedOnStyle: LLVM, IndentWidth: 4, UseTab: Never, ColumnLimit: 120}",
                         },
                     },
-                },
-
-                format_on_save = {
-                    timeout_ms = 1000,
-                    lsp_fallback = true,
+                    prettier_md = {
+                        command = "prettier",
+                        args = { "--tab-width", "4", "--stdin-filepath", "$FILENAME" },
+                    },
                 },
             })
         end,

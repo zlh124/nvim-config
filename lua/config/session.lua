@@ -44,9 +44,15 @@ vim.api.nvim_create_autocmd("User", {
                     vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
                     vim.cmd("doautoall BufRead")
                     -- 修复 signcolumn 被 oil.nvim 等插件设为 "no" 导致断点不可见
+                    -- 同时修复 oil.nvim 残留的 conceallevel=3 导致 JSON 等文件的引号被隐藏
                     vim.opt.signcolumn = "auto"
                     for _, win in ipairs(vim.api.nvim_list_wins()) do
                         pcall(vim.api.nvim_win_set_option, win, "signcolumn", "auto")
+                        local buf = vim.api.nvim_win_get_buf(win)
+                        if vim.bo[buf].filetype ~= "oil" then
+                            pcall(vim.api.nvim_win_set_option, win, "conceallevel", 0)
+                            pcall(vim.api.nvim_win_set_option, win, "concealcursor", "")
+                        end
                     end
                 end, 100)
             end

@@ -49,6 +49,27 @@ return {
             })
             vim.lsp.enable("clangd")
 
+            -- JSON LSP 配置 (vscode-json-language-server)
+            vim.lsp.config("jsonls", {
+                capabilities = capabilities,
+                cmd = { "vscode-json-language-server", "--stdio" },
+            })
+            vim.lsp.enable("jsonls")
+
+            -- YAML LSP 配置 (yaml-language-server)
+            vim.lsp.config("yamlls", {
+                capabilities = capabilities,
+                cmd = { "yaml-language-server", "--stdio" },
+            })
+            vim.lsp.enable("yamlls")
+
+            -- TOML LSP 配置 (taplo)
+            vim.lsp.config("taplo", {
+                capabilities = capabilities,
+                cmd = { "taplo", "lsp", "stdio" },
+            })
+            vim.lsp.enable("taplo")
+
             -- Typos 拼写检查
             vim.lsp.config("typos_lsp", {
                 capabilities = capabilities,

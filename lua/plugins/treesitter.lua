@@ -24,6 +24,7 @@ return {
             })
 
             -- Enable highlighting and indentation for supported filetypes only
+            -- jsonc 复用内置 jsonc→json 语言映射，无需单独安装 parser
             vim.api.nvim_create_autocmd("FileType", {
                 pattern = {
                     "lua",
@@ -33,6 +34,7 @@ return {
                     "bash",
                     "sh",
                     "json",
+                    "jsonc",
                     "markdown",
                     "java",
                     "yaml",
