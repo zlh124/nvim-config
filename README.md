@@ -50,6 +50,33 @@ git submodule update --init --recursive
 - 离线包包含二进制工具和 Tree-sitter 解析器；Neovim 0.11+ 本身和 lazy.nvim 插件目录
   不在包内，服务器需要已有这些内容（例如一并复制 `~/.local/share/nvim/lazy`）。
 
+### Windows 离线安装（x86_64）
+
+Windows 使用子模块的 `windows-x86_64` 分支（`main` 已删除，默认分支 `linux-x86_64` 只对应
+Linux）。在能联网的机器上初始化子模块后切换分支：
+
+```powershell
+git -C vendor/offline fetch origin windows-x86_64
+git -C vendor/offline checkout windows-x86_64
+```
+
+把包含子模块内容的整个目录复制到 Windows 服务器后运行（不联网）：
+
+```powershell
+.\scripts\install-binaries-offline.ps1
+```
+
+- 需要 Windows 10+ x86_64、PowerShell 5.1+、Node.js >= 18、Python >= 3.10；不需要
+  `tar`/`xz`，也不访问网络。
+- 工具安装到 `%LOCALAPPDATA%\nvim-data\tools`（设置 `XDG_DATA_HOME` 时为
+  `%XDG_DATA_HOME%\nvim\tools`，也可用 `NVIM_TOOLS_DIR` 覆盖）；解析器安装到
+  `%LOCALAPPDATA%\nvim-data\site`（或 `%XDG_DATA_HOME%\nvim\site`）。
+- 目标工具目录已存在时默认拒绝覆盖；加 `-Force` 会先备份旧目录再替换。
+- 如果 PowerShell 执行策略阻止脚本，可使用：
+  `powershell -ExecutionPolicy Bypass -File .\scripts\install-binaries-offline.ps1`
+- 版本固定在 `vendor/offline/windows-x86_64/versions.txt`。脚本包含完整的工具、许可证、
+  源码和 Tree-sitter 解析器安装逻辑，功能与 Linux 的离线安装脚本一致。
+
 ### 离线包内容
 
 `vendor/offline/` 是子模块根目录。其中 `linux-x86_64/` 包含：
@@ -58,6 +85,10 @@ git submodule update --init --recursive
   工具归档（约 202MB）。
 - `tools.tar.xz.sha256`：完整归档的 SHA256，安装脚本会校验。
 - `versions.txt`：版本清单。
+
+Windows 分支使用相同的子模块结构，但目录为 `windows-x86_64/`，归档为
+`tools.zip.part-00` ~ `tools.zip.part-02`（约 180MB），解析器位于
+`parsers/windows-x86_64/`，二进制为 `.dll`。
 
 子模块根目录还包含 `README.md`（离线包说明）、`licenses/`、`sources/`、
 `parsers/` 和 `THIRD_PARTY_NOTICES.md`。
@@ -89,8 +120,9 @@ git submodule update --init --recursive
 
 归档内也附带 `licenses/`、`sources/` 和 `THIRD_PARTY_NOTICES.md`。
 
-`parsers/linux-x86_64/` 中还包含 Tree-sitter 解析器二进制、queries 和 parser-info
-版本元数据，固定到 nvim-treesitter 提交
+Linux 分支的 `parsers/linux-x86_64/` 和 Windows 分支的 `parsers/windows-x86_64/` 中包含
+Tree-sitter 解析器二进制（分别为 `.so` / `.dll`）、queries 和 parser-info 版本元数据，固定到
+nvim-treesitter 提交
 `4916d6592ede8c07973490d9322f187e07dfefac`，构建时 Neovim 的
 tree-sitter `language_version` 为 15：
 
@@ -107,10 +139,12 @@ tree-sitter `language_version` 为 15：
 | java | e10607b45ff745f5f876bfa3e94fbcc6b44bdc11 |
 | yaml | 4463985dfccc640f3d6991e3396a2047610cf5f8 |
 
-离线安装脚本会把它们安装到
-`${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/{parser,parser-info,queries}`。本配置使用
-Neovim 内置 tree-sitter，不需要 nvim-treesitter 插件；解析器与 queries 由
-`scripts/install-parsers.sh` 安装，在线和离线安装脚本都会调用它。
+Linux 分支由 `scripts/install-parsers.sh` 安装到
+`${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/{parser,parser-info,queries}`，在线和离线
+shell 安装脚本都会调用它；Windows 分支由 `scripts/install-binaries-offline.ps1` 安装到
+`%LOCALAPPDATA%\nvim-data\site`（或 `%XDG_DATA_HOME%\nvim\site`）。本配置使用 Neovim 内置
+tree-sitter，不需要 nvim-treesitter 插件；queries 与 revision 元数据来自 nvim-treesitter
+快照，仅用于固定 parser 版本。
 
 ## 依赖的二进制工具
 
@@ -323,6 +357,14 @@ git clone --recurse-submodules https://github.com/你的仓库/nvim.git ~/.confi
 
 # 4. 启动 Neovim
 nvim
+```
+
+Windows x86_64 离线安装：
+
+```powershell
+git -C vendor/offline fetch origin windows-x86_64
+git -C vendor/offline checkout windows-x86_64
+.\scripts\install-binaries-offline.ps1
 ```
 
 未运行脚本时，Mason 会在首次启动时自动安装 9 个工具；其余 10 个仍需按上一节手动安装。
