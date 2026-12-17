@@ -16,12 +16,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OFFLINE_DIR="$ROOT_DIR/vendor/offline"
 BUNDLE_DIR="${NVIM_OFFLINE_BUNDLE:-$OFFLINE_DIR/linux-x86_64}"
-PARSER_DIR="$OFFLINE_DIR/parsers/linux-x86_64"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 TOOLS_DIR="${NVIM_TOOLS_DIR:-$DATA_HOME/nvim/tools}"
 TOOLS_DIR="${TOOLS_DIR%/}"
 SITE_DIR="$DATA_HOME/nvim/site"
-TREE_SITTER_PARSERS=(lua python c cpp bash json markdown markdown_inline java yaml)
 FORCE=0
 
 usage() {
@@ -68,7 +66,7 @@ if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
   die "离线包仅适用于 Linux x86_64（检测到 $(uname -s) $(uname -m)）"
 fi
 
-for cmd in cp install tar xz mktemp sha256sum uname; do
+for cmd in cp tar xz mktemp sha256sum uname; do
   command -v "$cmd" >/dev/null 2>&1 || die "缺少命令: $cmd"
 done
 
@@ -95,11 +93,8 @@ else
   warn "缺少校验文件 $checksum_file，跳过 SHA256 校验"
 fi
 
-for lang in "${TREE_SITTER_PARSERS[@]}"; do
-  [[ -f "$PARSER_DIR/parser/$lang.so" ]] || die "离线包缺少 Tree-sitter 解析器: $lang"
-  [[ -f "$PARSER_DIR/parser-info/$lang.revision" ]] || die "离线包缺少 parser revision: $lang"
-  [[ -d "$PARSER_DIR/queries/$lang" ]] || die "离线包缺少 Tree-sitter queries: $lang"
-done
+[[ -d "$OFFLINE_DIR/parsers/linux-x86_64" ]] ||
+  die "找不到 Tree-sitter 解析器包 $OFFLINE_DIR/parsers/linux-x86_64。请更新 vendor/offline 子模块到包含 parsers/ 的版本。"
 
 # 检查可选运行时，不阻止安装；缺失只影响依赖它的工具
 if command -v node >/dev/null 2>&1; then
@@ -167,16 +162,8 @@ done
 mv "$WORK_DIR" "$TOOLS_DIR"
 trap - EXIT
 
-info "安装 Tree-sitter 解析器到 $SITE_DIR"
-mkdir -p "$SITE_DIR/parser" "$SITE_DIR/parser-info" "$SITE_DIR/queries"
-for lang in "${TREE_SITTER_PARSERS[@]}"; do
-  install -m 755 "$PARSER_DIR/parser/$lang.so" "$SITE_DIR/parser/$lang.so"
-  install -m 644 "$PARSER_DIR/parser-info/$lang.revision" "$SITE_DIR/parser-info/$lang.revision"
-  rm -rf -- "$SITE_DIR/queries/$lang"
-  cp -a "$PARSER_DIR/queries/$lang" "$SITE_DIR/queries/$lang"
-done
+"$ROOT_DIR/scripts/install-parsers.sh"
 
 info "安装完成: $TOOLS_DIR"
-info "Tree-sitter 解析器已安装: $SITE_DIR（${#TREE_SITTER_PARSERS[@]} 个解析器）"
 info "许可证与第三方声明位于 $TOOLS_DIR/licenses 和 $TOOLS_DIR/THIRD_PARTY_NOTICES.md"
 info "重启 Neovim 后，lua/config/path.lua 会自动把 $TOOLS_DIR/bin 加入 PATH。"

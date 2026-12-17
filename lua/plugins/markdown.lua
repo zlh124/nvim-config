@@ -3,7 +3,7 @@ return {
 		"MeanderingProgrammer/render-markdown.nvim",
 --		dir = "/home/jayzhu/projects/render-markdown.nvim",
 		ft = { "markdown" },
-		dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.nvim" },
+		dependencies = { "nvim-mini/mini.nvim" },
 		config = function()
 			require("render-markdown").setup({
 				pipe_table = {

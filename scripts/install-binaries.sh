@@ -5,6 +5,7 @@
 # - 安装到用户目录，不修改系统目录，也不向仓库写入可执行文件。
 # - 支持平台：Linux x86_64（WSL2 可用）。
 # - 依赖：curl、tar、gzip、uv、Node.js/npm，以及 unzip 或 python3。
+# - 如果 vendor/offline 子模块已初始化，还会安装随包的 Tree-sitter 解析器。
 #
 # 用法：
 #   ./scripts/install-binaries.sh            # 跳过已经安装的工具
@@ -15,6 +16,7 @@
 # 该目录会由 lua/config/path.lua 在 Neovim 启动时加入 PATH。
 set -euo pipefail
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLS_DIR="${NVIM_TOOLS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/tools}"
 BIN_DIR="$TOOLS_DIR/bin"
 NPM_PREFIX="$TOOLS_DIR/npm"
@@ -31,11 +33,15 @@ usage() {
 
 工具会被安装到:
   $BIN_DIR
+
+如果已初始化 vendor/offline 子模块，Tree-sitter 解析器也会安装到
+  ${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site
 EOF
 }
 
 info() { printf '[install] %s\n' "$*"; }
 ok() { printf '[ok]      %s\n' "$*"; }
+warn() { printf '[warn]    %s\n' "$*" >&2; }
 die() {
   printf '[error]   %s\n' "$*" >&2
   exit 1
@@ -256,6 +262,12 @@ for spec in "${GITHUB_TOOLS[@]}"; do
   IFS='|' read -r cmd repo asset_tpl kind path_tpl mode <<<"$spec"
   install_github_tool "$cmd" "$repo" "$asset_tpl" "$kind" "$path_tpl" "$mode"
 done
+
+if [[ -d "$ROOT_DIR/vendor/offline/parsers/linux-x86_64" && -x "$ROOT_DIR/scripts/install-parsers.sh" ]]; then
+  "$ROOT_DIR/scripts/install-parsers.sh"
+else
+  warn "未找到 vendor/offline/parsers；跳过 Tree-sitter 解析器。请先在联网环境执行 git submodule update --init --recursive，再运行 scripts/install-parsers.sh。"
+fi
 
 echo
 info "全部完成，可执行文件位于 $BIN_DIR"

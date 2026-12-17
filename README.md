@@ -15,6 +15,8 @@
 - 需要：`curl`、`tar`、`gzip`、`uv`、Node.js/npm，以及 `unzip` 或 `python3`。
 - 脚本通过 `uv tool` 安装 ruff / black / debugpy / pytest / clang-format，通过 npm 安装
   prettier / pyright / JSON LSP / YAML LSP，其余工具从 GitHub Releases 官方资源安装。
+- 如果已初始化 `vendor/offline` 子模块，脚本还会调用 `scripts/install-parsers.sh` 安装随包的
+  Tree-sitter 解析器；未初始化子模块时会跳过并给出提示。
 - 默认跳过已有工具；`./scripts/install-binaries.sh --update` 重新安装并升级。
 - `lua/config/path.lua` 会在 Neovim 启动时把这个 `bin` 目录加入 `PATH`，不需要改 shell
   配置；Mason 检测到命令已存在时也不会重复下载。
@@ -106,8 +108,9 @@ tree-sitter `language_version` 为 15：
 | yaml | 4463985dfccc640f3d6991e3396a2047610cf5f8 |
 
 离线安装脚本会把它们安装到
-`${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/{parser,parser-info,queries}`。服务器上的
-nvim-treesitter 插件应使用与上述提交相同或兼容的版本；插件本身不在离线包内。
+`${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/{parser,parser-info,queries}`。本配置使用
+Neovim 内置 tree-sitter，不需要 nvim-treesitter 插件；解析器与 queries 由
+`scripts/install-parsers.sh` 安装，在线和离线安装脚本都会调用它。
 
 ## 依赖的二进制工具
 
@@ -293,13 +296,15 @@ sudo apt install fd-find    # 命令名为 fdfind，telescope 可识别
 brew install fd
 ```
 
-### 三、Treesitter 解析器（可选，自动安装）
+### 三、Treesitter 解析器（随离线包提供）
 
-启动 Neovim 后通过 `:TSUpdate` 自动安装以下语言的语法解析器，无需手动操作：
+本配置使用 Neovim 内置的 tree-sitter 支持，不依赖 nvim-treesitter 插件。解析器二进制和
+queries 随 `vendor/offline` 子模块提供，安装脚本会复制到
+`${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/{parser,parser-info,queries}`。支持的解析器：
 
 `lua`、`python`、`c`、`cpp`、`bash`、`json`、`markdown`、`markdown_inline`、`java`、`yaml`
 
-用于语法高亮、代码折叠和缩进。
+用于语法高亮和代码折叠；缩进使用 Neovim 自带的 filetype 缩进设置。
 
 ---
 

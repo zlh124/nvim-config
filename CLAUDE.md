@@ -6,11 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a Neovim configuration using **lazy.nvim** as the plugin manager. The configuration follows a modular structure:
 
-- `init.lua` - Entry point that loads config modules in order: path → options → ime → lazy → session → keymaps → wrap
-- `lua/config/` - Core configuration (path injection, options, keymaps, lazy setup, ime auto-switching, session persistence)
+- `init.lua` - Entry point that loads config modules in order: path → options → treesitter → ime → lazy → session → keymaps → wrap
+- `lua/config/` - Core configuration (path injection, options, built-in treesitter setup, keymaps, lazy setup, ime auto-switching, session persistence)
 - `lua/plugins/` - Plugin specifications (each file returns a lazy.nvim plugin spec)
 - `scripts/install-binaries.sh` - Installs all required binaries into a user-local tools directory
 - `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network)
+- `scripts/install-parsers.sh` - Copies the prebuilt Tree-sitter parsers, queries, and revision metadata from the offline submodule into `stdpath("data")/site`
 - `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; contains `linux-x86_64/` payload parts, `parsers/linux-x86_64/`, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`
 
 ### Plugin Loading
@@ -21,24 +22,25 @@ Lazy.nvim automatically loads all plugin specs from `lua/plugins/*.lua`. Each pl
 
 1. `path.lua` prepends the installer-managed tools directory (`$NVIM_TOOLS_DIR` or `stdpath("data").."/tools"`) `bin/` to `PATH`, so Neovim and its child processes prefer those binaries over Mason/system copies
 2. `options.lua` sets up editor behavior (leader key, line numbers, tabs, treesitter folding, diagnostics, jsonc filetype detection, auto-save on focus loss)
-3. `lazy.lua` bootstraps lazy.nvim and loads all plugins from `lua/plugins/`
-4. `keymaps.lua` defines global keybindings (requires DAP to be loaded first)
-5. `wrap.lua` is loaded via autocmd - enables line wrapping only for text-based filetypes
-6. `ime.lua` auto-switches Windows IME via `im-select.exe` when entering/leaving insert mode (WSL only, skipped if executable not found)
-7. `session.lua` saves/loads `mksession` per working directory (saves on VimLeavePre, restores on VimEnter)
+3. `treesitter.lua` registers the `sh`/`jsonc` language aliases and enables built-in `vim.treesitter.start()` highlighting for supported filetypes (no nvim-treesitter plugin)
+4. `ime.lua` auto-switches Windows IME via `im-select.exe` when entering/leaving insert mode (WSL only, skipped if executable not found)
+5. `lazy.lua` bootstraps lazy.nvim and loads all plugins from `lua/plugins/`
+6. `session.lua` saves/loads `mksession` per working directory (saves on VimLeavePre, restores on VimEnter)
+7. `keymaps.lua` defines global keybindings (requires DAP to be loaded first)
+8. `wrap.lua` is loaded via autocmd - enables line wrapping only for text-based filetypes
 
 For offline servers, initialize the submodule (`git submodule update --init --recursive`) on a
 connected machine, copy the repository including `vendor/offline`, then run
 `scripts/install-binaries-offline.sh`; it extracts `vendor/offline/linux-x86_64/tools.tar.xz.part-*`
-into the same `stdpath("data")/tools` directory and installs the pinned Tree-sitter parsers,
-queries, and parser-info files into `stdpath("data")/site`. The offline bundle does not include
-Node.js or Python; those runtimes must already exist on the server.
+into the same `stdpath("data")/tools` directory and then calls `scripts/install-parsers.sh` to copy
+the pinned Tree-sitter parsers, queries, and parser-info files into `stdpath("data")/site`. The
+offline bundle does not include Node.js or Python; those runtimes must already exist on the server.
 
 ## Key Components
 
 ### LSP Setup
 - **Installer script** (`scripts/install-binaries.sh`) - Installs all 19 required tools plus optional `fd` into `stdpath("data")/tools/bin` via `uv tool`, npm, and GitHub Releases (Linux x86_64)
-- **Offline installer** (`scripts/install-binaries-offline.sh`) - Extracts the compressed tool tree from the `vendor/offline` submodule into the same directory and installs Tree-sitter parsers into `stdpath("data")/site`; requires server-provided Node.js >= 18 and Python >= 3.10
+- **Offline installer** (`scripts/install-binaries-offline.sh`) - Extracts the compressed tool tree from the `vendor/offline` submodule into the same directory and calls `scripts/install-parsers.sh` for `stdpath("data")/site`; requires server-provided Node.js >= 18 and Python >= 3.10
 - **Mason v2** (`mason.lua`) - Fallback installer. Installs non-LSP tools (`clang-format`, `typos-lsp`) via the mason-registry API, but only when the command is missing from PATH (mason v2 removed the `ensure_installed` option from core setup)
 - **mason-lspconfig** - Only adds servers (pyright, lua_ls, clangd, jsonls, yamlls, taplo) whose executable is missing from PATH
 - **mason-nvim-dap** - Only installs codelldb when its executable is missing from PATH
@@ -87,10 +89,11 @@ Node.js or Python; those runtimes must already exist on the server.
 - Floating lazygit terminal (function `_LAZYGIT_TOGGLE()` available)
 
 ### Syntax & UI
-- **Treesitter** (`treesitter.lua`) - Syntax highlighting and code understanding
-  - Parsers: lua, python, c, cpp, bash, json, markdown, markdown_inline, java, yaml (jsonc reuses the built-in jsonc→json language mapping, no separate parser needed)
+- **Treesitter** (`lua/config/treesitter.lua`) - Uses Neovim's built-in tree-sitter support (no nvim-treesitter plugin)
+  - Parsers: lua, python, c, cpp, bash, json, markdown, markdown_inline, java, yaml (jsonc uses the json parser via an explicit filetype alias)
   - The offline submodule pins these parser revisions (nvim-treesitter commit `4916d6592ede8c07973490d9322f187e07dfefac`) and includes the matching queries; the offline installer copies them to `stdpath("data")/site`
-  - `FileType` autocmd enables treesitter highlighting and nvim-treesitter indentexpr for supported filetypes
+  - `FileType` autocmd calls `vim.treesitter.start()` for supported filetypes; `sh` maps to `bash` and `jsonc` maps to `json`
+  - Indentation uses Neovim's filetype indentation; nvim-treesitter's `indentexpr` is no longer used
   - Folding uses `foldmethod=expr` with `v:lua.vim.treesitter.foldexpr()` (set in `options.lua`)
 - **Barbecue + nvim-navic** (`header.lua`) - Breadcrumb navigation in winbar using LSP
 - **rainbow-delimiters** (`rainbow.lua`) - Rainbow-colored matching delimiters
@@ -163,5 +166,5 @@ To add a new language:
 1. Add the server's package name → executable mapping to `lsp_commands` in `mason.lua`, and add the binary to `scripts/install-binaries.sh` if it isn't already installed there
 2. Add server name to `lsp.lua`
 3. Add formatter to `format.lua` formatters_by_ft
-4. Add treesitter parser to `treesitter.lua`
+4. Add the parser to the offline parser bundle and add its filetype mapping in `lua/config/treesitter.lua`
 5. Update the binary dependency list (and license table) in README.md
