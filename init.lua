@@ -1,3 +1,4 @@
+require("config.path")
 require("config.options")
 require("config.ime")
 require("config.lazy")

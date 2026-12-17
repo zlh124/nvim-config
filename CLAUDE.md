@@ -6,9 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a Neovim configuration using **lazy.nvim** as the plugin manager. The configuration follows a modular structure:
 
-- `init.lua` - Entry point that loads config modules in order: options → ime → lazy → session → keymaps → wrap
-- `lua/config/` - Core configuration (options, keymaps, lazy setup, ime auto-switching, session persistence)
+- `init.lua` - Entry point that loads config modules in order: path → options → ime → lazy → session → keymaps → wrap
+- `lua/config/` - Core configuration (path injection, options, keymaps, lazy setup, ime auto-switching, session persistence)
 - `lua/plugins/` - Plugin specifications (each file returns a lazy.nvim plugin spec)
+- `scripts/install-binaries.sh` - Installs all required binaries into a user-local tools directory
+- `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network)
+- `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; contains `linux-x86_64/` payload parts, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`
 
 ### Plugin Loading
 
@@ -16,21 +19,30 @@ Lazy.nvim automatically loads all plugin specs from `lua/plugins/*.lua`. Each pl
 
 ### Configuration Flow
 
-1. `options.lua` sets up editor behavior (leader key, line numbers, tabs, treesitter folding, diagnostics, jsonc filetype detection, auto-save on focus loss)
-2. `lazy.lua` bootstraps lazy.nvim and loads all plugins from `lua/plugins/`
-3. `keymaps.lua` defines global keybindings (requires DAP to be loaded first)
-4. `wrap.lua` is loaded via autocmd - enables line wrapping only for text-based filetypes
-5. `ime.lua` auto-switches Windows IME via `im-select.exe` when entering/leaving insert mode (WSL only, skipped if executable not found)
-6. `session.lua` saves/loads `mksession` per working directory (saves on VimLeavePre, restores on VimEnter)
+1. `path.lua` prepends the installer-managed tools directory (`$NVIM_TOOLS_DIR` or `stdpath("data").."/tools"`) `bin/` to `PATH`, so Neovim and its child processes prefer those binaries over Mason/system copies
+2. `options.lua` sets up editor behavior (leader key, line numbers, tabs, treesitter folding, diagnostics, jsonc filetype detection, auto-save on focus loss)
+3. `lazy.lua` bootstraps lazy.nvim and loads all plugins from `lua/plugins/`
+4. `keymaps.lua` defines global keybindings (requires DAP to be loaded first)
+5. `wrap.lua` is loaded via autocmd - enables line wrapping only for text-based filetypes
+6. `ime.lua` auto-switches Windows IME via `im-select.exe` when entering/leaving insert mode (WSL only, skipped if executable not found)
+7. `session.lua` saves/loads `mksession` per working directory (saves on VimLeavePre, restores on VimEnter)
+
+For offline servers, initialize the submodule (`git submodule update --init --recursive`) on a
+connected machine, copy the repository including `vendor/offline`, then run
+`scripts/install-binaries-offline.sh`; it extracts `vendor/offline/linux-x86_64/tools.tar.xz.part-*`
+into the same `stdpath("data")/tools` directory. The offline bundle does not include Node.js or
+Python; those runtimes must already exist on the server.
 
 ## Key Components
 
 ### LSP Setup
-- **Mason v2** (`mason.lua`) - Installs non-LSP tools (`clang-format`, `typos-lsp`) via the mason-registry API, but only when the command is missing from PATH (mason v2 removed the `ensure_installed` option from core setup)
-- **mason-lspconfig** - `ensure_installed`: pyright, lua_ls, clangd, jsonls, yamlls, taplo
-- **mason-nvim-dap** - `ensure_installed`: codelldb
+- **Installer script** (`scripts/install-binaries.sh`) - Installs all 19 required tools plus optional `fd` into `stdpath("data")/tools/bin` via `uv tool`, npm, and GitHub Releases (Linux x86_64)
+- **Offline installer** (`scripts/install-binaries-offline.sh`) - Extracts the compressed tool tree from the `vendor/offline` submodule into the same directory; requires server-provided Node.js >= 18 and Python >= 3.10
+- **Mason v2** (`mason.lua`) - Fallback installer. Installs non-LSP tools (`clang-format`, `typos-lsp`) via the mason-registry API, but only when the command is missing from PATH (mason v2 removed the `ensure_installed` option from core setup)
+- **mason-lspconfig** - Only adds servers (pyright, lua_ls, clangd, jsonls, yamlls, taplo) whose executable is missing from PATH
+- **mason-nvim-dap** - Only installs codelldb when its executable is missing from PATH
 - **LSP Config** (`lsp.lua`) - Configures and enables pyright (auto-detects venv via `before_init`), lua_ls, clangd, jsonls, yamlls, taplo, and typos_lsp with nvim-cmp capabilities
-- All LSP servers are installed by Mason automatically (see README.md for the full binary dependency list)
+- Prefer the installer script; if it has not been run, Mason falls back to installing missing servers (see README.md for the full binary dependency list)
 - Uses the new `vim.lsp.config()` and `vim.lsp.enable()` API (Neovim 0.11+)
 
 ### Completion
@@ -41,7 +53,7 @@ Lazy.nvim automatically loads all plugin specs from `lua/plugins/*.lua`. Each pl
 - **nvim-dap** (`dap.lua`) - Debug Adapter Protocol support
 - **nvim-dap-ui** - Automatic UI that opens/closes with debug sessions
 - **nvim-dap-python** - Uses the standalone `debugpy-adapter` binary (installed via uv, independent of any Python environment); test runner is pytest, with launch configurations for the current file / selected test / custom args
-- **codelldb** - C/C++/Rust debugging (installed by mason-nvim-dap)
+- **codelldb** - C/C++/Rust debugging (installed by `scripts/install-binaries.sh` or by mason-nvim-dap as fallback)
 - Keybindings defined in `keymaps.lua`: F5 (continue), F10 (step over), F11 (step into), F12 (step out), `<leader>b` (breakpoint), `<leader>dr` (open REPL)
 
 ### Formatting
@@ -146,8 +158,8 @@ Currently configured for:
 - **TOML** - LSP (taplo)
 
 To add a new language:
-1. Add LSP server to `mason-lspconfig` `ensure_installed` list in `mason.lua`
+1. Add the server's package name → executable mapping to `lsp_commands` in `mason.lua`, and add the binary to `scripts/install-binaries.sh` if it isn't already installed there
 2. Add server name to `lsp.lua`
 3. Add formatter to `format.lua` formatters_by_ft
 4. Add treesitter parser to `treesitter.lua`
-5. Update the binary dependency list in README.md if the formatter/tool is not Mason-managed
+5. Update the binary dependency list (and license table) in README.md

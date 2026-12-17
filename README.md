@@ -2,13 +2,99 @@
 
 基于 lazy.nvim 的模块化 Neovim 配置，支持 Python、Lua、C/C++、JSON/YAML/TOML 开发。
 
+## 在线安装（有外网）
+
+用下面的脚本把全部 19 个必需工具（外加可选 `fd`）安装到
+`${NVIM_TOOLS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/tools}/bin`：
+
+```bash
+./scripts/install-binaries.sh
+```
+
+- 仅支持 Linux x86_64（WSL2 可用）。
+- 需要：`curl`、`tar`、`gzip`、`uv`、Node.js/npm，以及 `unzip` 或 `python3`。
+- 脚本通过 `uv tool` 安装 ruff / black / debugpy / pytest / clang-format，通过 npm 安装
+  prettier / pyright / JSON LSP / YAML LSP，其余工具从 GitHub Releases 官方资源安装。
+- 默认跳过已有工具；`./scripts/install-binaries.sh --update` 重新安装并升级。
+- `lua/config/path.lua` 会在 Neovim 启动时把这个 `bin` 目录加入 `PATH`，不需要改 shell
+  配置；Mason 检测到命令已存在时也不会重复下载。
+- 想换安装位置可设置 `NVIM_TOOLS_DIR`（安装脚本和 Neovim 读取同一个变量）。
+
+## 离线安装（服务器无外网）
+
+离线包位于独立仓库 `nvim-offline-tools`，主仓库通过 git submodule 挂载在
+`vendor/offline`。在能联网的机器上克隆/更新子模块：
+
+```bash
+git clone --recurse-submodules https://github.com/你的仓库/nvim.git ~/.config/nvim
+# 已经克隆过主仓库时：
+git submodule update --init --recursive
+```
+
+把包含子模块内容的整个目录复制到服务器后，在服务器上运行（不联网）：
+
+```bash
+./scripts/install-binaries-offline.sh
+```
+
+- 全程不访问网络，安装到同一个
+  `${NVIM_TOOLS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/tools}`，Neovim 启动时由
+  `lua/config/path.lua` 自动注入 `PATH`。
+- 需要 Linux x86_64、`tar`、`xz`；另外服务器需自备 Node.js（>= 18）和 Python 3.10+，
+  离线包只包含工具本身，不包含这两个运行时。
+- 目标工具目录已存在时默认拒绝覆盖；加 `--force` 会先备份旧目录再替换。
+- 版本固定在 `vendor/offline/linux-x86_64/versions.txt`；许可证与源码说明见
+  [vendor/offline/THIRD_PARTY_NOTICES.md](vendor/offline/THIRD_PARTY_NOTICES.md)。
+- 离线包只包含二进制工具；Neovim 0.11+ 本身、lazy.nvim 插件目录和 treesitter 解析器
+  不在包内，服务器需要已有这些内容（例如一并复制 `~/.local/share/nvim/lazy` 和解析器）。
+
+### 离线包内容
+
+`vendor/offline/` 是子模块根目录。其中 `linux-x86_64/` 包含：
+
+- `tools.tar.xz.part-00` ~ `tools.tar.xz.part-03`：四个分片，按文件名顺序拼接后为完整
+  工具归档（约 202MB）。
+- `tools.tar.xz.sha256`：完整归档的 SHA256，安装脚本会校验。
+- `versions.txt`：版本清单。
+
+子模块根目录还包含 `README.md`（离线包说明）、`licenses/`、`sources/` 和
+`THIRD_PARTY_NOTICES.md`。
+
+归档内包含以下 20 个工具（19 个必需工具 + 可选 `fd`）：
+
+| 工具 | 版本 | 运行时依赖 | 分类 |
+|------|------|------------|------|
+| pyright | 1.1.414 | Node.js >= 18 | Python LSP |
+| vscode-json-language-server | 4.10.0 | Node.js >= 18 | JSON LSP（来自 vscode-langservers-extracted） |
+| yaml-language-server | 1.25.0 | Node.js >= 18 | YAML LSP |
+| prettier | 3.10.3 | Node.js >= 18 | JSONC / Markdown 格式化 |
+| black | 26.10.1 | Python >= 3.10 | Python 格式化 |
+| pytest | 9.2.0 | Python >= 3.10 | Python 测试运行器 |
+| debugpy-adapter | 1.8.22 | Python >= 3.10 | Python 调试适配器（来自 debugpy） |
+| clangd | 23.1.0 | 无额外运行时 | C/C++ LSP |
+| clang-format | 23.1.5 | 无额外运行时 | C/C++ 格式化 |
+| ruff | 0.17.7 | 无额外运行时 | Python 格式化 / lint |
+| lua-language-server | 3.19.4 | 无额外运行时 | Lua LSP |
+| taplo | 0.10.0 | 无额外运行时 | TOML LSP / 格式化 |
+| typos-lsp | 0.1.59 | 无额外运行时 | 拼写检查 LSP |
+| codelldb | 1.12.3 | 无额外运行时 | C/C++/Rust 调试适配器 |
+| lazygit | 0.68.0 | 无额外运行时 | Git TUI |
+| stylua | 2.7.0 | 无额外运行时 | Lua 格式化 |
+| jq | 1.8.2 | 无额外运行时 | JSON 格式化 |
+| shfmt | 3.15.0 | 无额外运行时 | Shell 格式化 |
+| ripgrep | 16.0.0 | 无额外运行时 | 全文搜索（命令 `rg`） |
+| fd | 10.5.2 | 无额外运行时 | 文件搜索 |
+
+归档内也附带 `licenses/`、`sources/` 和 `THIRD_PARTY_NOTICES.md`。
+
 ## 依赖的二进制工具
 
 本配置共依赖 **19 个二进制工具**（另 1 个可选），分为两类：
 
-### 一、Mason 自动安装（9 个）
+### 一、Mason 兜底自动安装（9 个）
 
-启动 Neovim 后 Mason 会自动下载，无需手动操作。
+运行过安装脚本后这些工具已经存在，Mason 会跳过；未运行脚本时，首次启动 Neovim 仍会由
+Mason 自动下载，无需手动操作。
 
 | 工具 | 功能 | 用途 |
 |------|------|------|
@@ -27,6 +113,9 @@
 ### 二、需手动安装（10 个必需 + 1 个可选）
 
 这些工具 Mason 无法自动获取，需要通过系统包管理器、pip、npm 或 cargo 等方式安装。
+
+> 运行过在线或离线安装脚本后无需再执行本节命令；以下仅作为脚本未覆盖的平台或
+> 不使用脚本时的参考。
 
 #### 格式化工具
 
@@ -115,10 +204,11 @@ go install mvdan.cc/sh/v3/cmd/shfmt@latest
 
 **7. debugpy-adapter**
 
-Python 调试适配器（独立二进制，不依赖特定 Python 环境）。
+Python 调试适配器（独立二进制，不依赖特定 Python 环境）。新版 `debugpy` 已经自带
+`debugpy-adapter` 可执行文件。
 
 ```bash
-uv tool install debugpy-adapter
+uv tool install debugpy   # 同时提供 debugpy 和 debugpy-adapter
 ```
 
 **8. pytest**
@@ -195,23 +285,50 @@ brew install fd
 
 ```bash
 # 1. 安装 Neovim 0.11+（lsp.lua 使用 vim.lsp.config/enable 新 API）
-# 2. 克隆配置
-git clone https://github.com/你的仓库/nvim.git ~/.config/nvim
+# 2. 克隆配置（含离线包子模块）
+git clone --recurse-submodules https://github.com/你的仓库/nvim.git ~/.config/nvim
 
-# 3. 安装手动依赖
-sudo apt install jq shfmt ripgrep             # 系统包管理器
-uv tool install ruff                          # 或 pip install
-uv tool install black
-uv tool install debugpy-adapter
-uv tool install pytest
-npm install -g prettier                       # Markdown 格式化
-cargo install stylua                          # Lua 格式化（或 brew/pacman）
-# lazygit 见上文安装方式                      # 浮动终端 Git TUI
-uv tool install clang-format                  # 可选：当 Mason 安装 clang-format 失败时
+# 3. 一键安装全部二进制（Linux x86_64）
+#    能联网：
+~/.config/nvim/scripts/install-binaries.sh
+#    不能联网（离线包位于 vendor/offline 子模块中）：
+#    ~/.config/nvim/scripts/install-binaries-offline.sh
 
-# 4. 启动 Neovim，Mason 自动安装剩余 9 个二进制
+# 4. 启动 Neovim
 nvim
 ```
+
+未运行脚本时，Mason 会在首次启动时自动安装 9 个工具；其余 10 个仍需按上一节手动安装。
+
+## 第三方许可证
+
+独立子仓库 `nvim-offline-tools` 按各上游许可证再分发上述二进制。各工具的主许可证如下；
+再分发时请保留对应发行包内的 `LICENSE` / `NOTICE` 等文件。完整说明见
+[vendor/offline/THIRD_PARTY_NOTICES.md](vendor/offline/THIRD_PARTY_NOTICES.md)，许可证全文在
+`vendor/offline/licenses/`：
+
+| 工具 | 许可证 |
+|------|--------|
+| pyright | MIT |
+| lua-language-server | MIT |
+| clangd | Apache-2.0 WITH LLVM-exception |
+| vscode-json-language-server（vscode-langservers-extracted） | MIT |
+| yaml-language-server | MIT |
+| taplo | MIT |
+| typos-lsp | MIT |
+| clang-format | Apache-2.0 WITH LLVM-exception |
+| codelldb | MIT（内含 LLDB 和 Python 3.12） |
+| ruff | MIT |
+| black | MIT |
+| stylua | MPL-2.0 |
+| jq | MIT |
+| prettier | MIT |
+| shfmt | BSD-3-Clause |
+| debugpy-adapter（debugpy） | MIT |
+| pytest | MIT |
+| lazygit | MIT |
+| ripgrep | MIT OR Unlicense |
+| fd（可选） | MIT OR Apache-2.0 |
 
 ## 主要快捷键
 
