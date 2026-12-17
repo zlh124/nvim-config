@@ -11,7 +11,7 @@ This is a Neovim configuration using **lazy.nvim** as the plugin manager. The co
 - `lua/plugins/` - Plugin specifications (each file returns a lazy.nvim plugin spec)
 - `scripts/install-binaries.sh` - Installs all required binaries into a user-local tools directory
 - `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network)
-- `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; contains `linux-x86_64/` payload parts, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`
+- `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; contains `linux-x86_64/` payload parts, `parsers/linux-x86_64/`, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`
 
 ### Plugin Loading
 
@@ -30,14 +30,15 @@ Lazy.nvim automatically loads all plugin specs from `lua/plugins/*.lua`. Each pl
 For offline servers, initialize the submodule (`git submodule update --init --recursive`) on a
 connected machine, copy the repository including `vendor/offline`, then run
 `scripts/install-binaries-offline.sh`; it extracts `vendor/offline/linux-x86_64/tools.tar.xz.part-*`
-into the same `stdpath("data")/tools` directory. The offline bundle does not include Node.js or
-Python; those runtimes must already exist on the server.
+into the same `stdpath("data")/tools` directory and installs the pinned Tree-sitter parsers,
+queries, and parser-info files into `stdpath("data")/site`. The offline bundle does not include
+Node.js or Python; those runtimes must already exist on the server.
 
 ## Key Components
 
 ### LSP Setup
 - **Installer script** (`scripts/install-binaries.sh`) - Installs all 19 required tools plus optional `fd` into `stdpath("data")/tools/bin` via `uv tool`, npm, and GitHub Releases (Linux x86_64)
-- **Offline installer** (`scripts/install-binaries-offline.sh`) - Extracts the compressed tool tree from the `vendor/offline` submodule into the same directory; requires server-provided Node.js >= 18 and Python >= 3.10
+- **Offline installer** (`scripts/install-binaries-offline.sh`) - Extracts the compressed tool tree from the `vendor/offline` submodule into the same directory and installs Tree-sitter parsers into `stdpath("data")/site`; requires server-provided Node.js >= 18 and Python >= 3.10
 - **Mason v2** (`mason.lua`) - Fallback installer. Installs non-LSP tools (`clang-format`, `typos-lsp`) via the mason-registry API, but only when the command is missing from PATH (mason v2 removed the `ensure_installed` option from core setup)
 - **mason-lspconfig** - Only adds servers (pyright, lua_ls, clangd, jsonls, yamlls, taplo) whose executable is missing from PATH
 - **mason-nvim-dap** - Only installs codelldb when its executable is missing from PATH
@@ -88,6 +89,7 @@ Python; those runtimes must already exist on the server.
 ### Syntax & UI
 - **Treesitter** (`treesitter.lua`) - Syntax highlighting and code understanding
   - Parsers: lua, python, c, cpp, bash, json, markdown, markdown_inline, java, yaml (jsonc reuses the built-in jsonc→json language mapping, no separate parser needed)
+  - The offline submodule pins these parser revisions (nvim-treesitter commit `4916d6592ede8c07973490d9322f187e07dfefac`) and includes the matching queries; the offline installer copies them to `stdpath("data")/site`
   - `FileType` autocmd enables treesitter highlighting and nvim-treesitter indentexpr for supported filetypes
   - Folding uses `foldmethod=expr` with `v:lua.vim.treesitter.foldexpr()` (set in `options.lua`)
 - **Barbecue + nvim-navic** (`header.lua`) - Breadcrumb navigation in winbar using LSP
