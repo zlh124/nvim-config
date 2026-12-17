@@ -4,6 +4,8 @@
 
 ## 在线安装（有外网）
 
+在线安装脚本目前只支持 Linux x86_64；Windows 请使用下文的离线安装。
+
 用下面的脚本把全部 19 个必需工具（外加可选 `fd`）安装到
 `${NVIM_TOOLS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/tools}/bin`：
 

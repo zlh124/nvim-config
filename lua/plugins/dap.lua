@@ -86,6 +86,23 @@ return {
 		config = function()
 			-- 使用 uv 安装的独立 debugpy-adapter 二进制，不依赖任何 Python 环境
 			require("dap-python").setup("debugpy-adapter")
+			if vim.fn.has("win32") == 1 then
+				-- nvim-dap 直接 spawn 时不解析 PATH 中的 .cmd，Windows 下先解析为完整路径
+				local dap = require("dap")
+				local resolve_adapter = dap.adapters.python
+				dap.adapters.python = function(cb, config)
+					resolve_adapter(function(adapter)
+						if adapter and adapter.type == "executable" and adapter.command == "debugpy-adapter" then
+							local command = vim.fn.exepath("debugpy-adapter")
+							if command ~= "" then
+								adapter.command = command
+							end
+						end
+						cb(adapter)
+					end, config)
+				end
+				dap.adapters.debugpy = dap.adapters.python
+			end
 			-- dap-python 内置了 venv 检测（venv/.venv/env/.env），无需额外配置
 			require("dap-python").test_runner = "pytest"
 		end,
