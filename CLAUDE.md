@@ -52,7 +52,7 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 - **mason-lspconfig** - Only adds servers (pyright, lua_ls, clangd, jsonls, yamlls, taplo) whose executable is missing from PATH
 - **mason-nvim-dap** - Only installs codelldb when its executable is missing from PATH
 - **LSP Config** (`lsp.lua`) - Configures and enables pyright (auto-detects venv via `before_init`), lua_ls, clangd, jsonls, yamlls, taplo, and typos_lsp with nvim-cmp capabilities
-- Prefer the installer script; if it has not been run, Mason falls back to installing missing servers (see README.md for the full binary dependency list)
+- Prefer the installer script; if it has not been run, Mason falls back to installing missing servers. Exact tool and parser versions are in the `vendor/offline` version manifests and `THIRD_PARTY_NOTICES.md`
 - Uses the new `vim.lsp.config()` and `vim.lsp.enable()` API (Neovim 0.11+)
 
 ### Completion
@@ -174,4 +174,4 @@ To add a new language:
 2. Add server name to `lsp.lua`
 3. Add formatter to `format.lua` formatters_by_ft
 4. Add the parser to the offline parser bundle and add its filetype mapping in `lua/config/treesitter.lua`
-5. Update the binary dependency list (and license table) in README.md
+5. Update the version manifests and third-party notices under `vendor/offline`
