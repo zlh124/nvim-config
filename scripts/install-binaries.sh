@@ -63,7 +63,7 @@ for arg in "$@"; do
 done
 
 if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
-  die "当前脚本只支持 Linux x86_64（检测到 $(uname -s) $(uname -m)）"
+  die "在线安装脚本仅支持 Linux x86_64（检测到 $(uname -s) $(uname -m)）；Linux arm64 请使用离线安装。"
 fi
 
 for cmd in curl tar gzip mktemp install npm uv uname; do

@@ -10,10 +10,10 @@ This is a Neovim configuration using **lazy.nvim** as the plugin manager. The co
 - `lua/config/` - Core configuration (path injection, options, built-in treesitter setup, keymaps, lazy setup, ime auto-switching, session persistence)
 - `lua/plugins/` - Plugin specifications (each file returns a lazy.nvim plugin spec)
 - `scripts/install-binaries.sh` - Installs all required binaries into a user-local tools directory
-- `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network)
-- `scripts/install-parsers.sh` - Copies the prebuilt Tree-sitter parsers, queries, and revision metadata from the offline submodule into `stdpath("data")/site`
+- `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network); auto-detects Linux x86_64 / arm64
+- `scripts/install-parsers.sh` - Copies the prebuilt Tree-sitter parsers, queries, and revision metadata for the detected Linux architecture into `stdpath("data")/site`
 - `scripts/install-binaries-offline.ps1` - Windows x86_64 equivalent of the offline installer; installs tools, parsers, licenses, and sources from the `windows-x86_64` submodule branch
-- `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; its default `linux-x86_64` branch contains `linux-x86_64/` payload parts, `parsers/linux-x86_64/`, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`; the `windows-x86_64` branch contains the Windows payload
+- `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; its default `linux-x86_64` branch contains `linux-x86_64/` payload parts, `parsers/linux-x86_64/`, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`; its `linux-arm64` and `windows-x86_64` branches contain the corresponding platform payloads
 
 ### Plugin Loading
 
@@ -30,12 +30,14 @@ Lazy.nvim automatically loads all plugin specs from `lua/plugins/*.lua`. Each pl
 7. `keymaps.lua` defines global keybindings (requires DAP to be loaded first)
 8. `wrap.lua` is loaded via autocmd - enables line wrapping only for text-based filetypes
 
-For offline servers, initialize the submodule (`git submodule update --init --recursive`) on a
+For x86_64 offline servers, initialize the submodule (`git submodule update --init --recursive`) on a
 connected machine, copy the repository including `vendor/offline`, then run
-`scripts/install-binaries-offline.sh`; it extracts `vendor/offline/linux-x86_64/tools.tar.xz.part-*`
-into the same `stdpath("data")/tools` directory and then calls `scripts/install-parsers.sh` to copy
-the pinned Tree-sitter parsers, queries, and parser-info files into `stdpath("data")/site`. The
-offline bundle does not include Node.js or Python; those runtimes must already exist on the server.
+`scripts/install-binaries-offline.sh`; it extracts the matching `tools.tar.xz.part-*` payload into
+the same `stdpath("data")/tools` directory and then calls `scripts/install-parsers.sh` to copy the
+pinned Tree-sitter parsers, queries, and parser-info files into `stdpath("data")/site`. For arm64,
+switch the submodule to its `linux-arm64` branch before copying; the installer detects the
+architecture automatically. The offline bundle does not include Node.js or Python; those runtimes
+must already exist on the server.
 
 For Windows x86_64 offline servers, switch the submodule to its `windows-x86_64` branch
 (`git -C vendor/offline fetch origin windows-x86_64` / `git -C vendor/offline checkout windows-x86_64`)
@@ -46,7 +48,7 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 
 ### LSP Setup
 - **Installer script** (`scripts/install-binaries.sh`) - Installs all 19 required tools plus optional `fd` into `stdpath("data")/tools/bin` via `uv tool`, npm, and GitHub Releases (Linux x86_64)
-- **Offline installer** (`scripts/install-binaries-offline.sh`) - Extracts the compressed tool tree from the `vendor/offline` submodule into the same directory and calls `scripts/install-parsers.sh` for `stdpath("data")/site`; requires server-provided Node.js >= 18 and Python >= 3.10
+- **Offline installer** (`scripts/install-binaries-offline.sh`) - Detects Linux x86_64 / arm64, extracts the matching tool tree from the `vendor/offline` submodule, and calls `scripts/install-parsers.sh` for `stdpath("data")/site`; requires server-provided Node.js >= 18 and Python >= 3.10
 - **Windows offline installer** (`scripts/install-binaries-offline.ps1`) - Verifies and extracts `windows-x86_64/tools.zip.part-*` and installs all parsers, licenses, and sources from the Windows branch; requires PowerShell 5.1+, Node.js >= 18, and Python >= 3.10
 - **Mason v2** (`mason.lua`) - Fallback installer. Installs non-LSP tools (`clang-format`, `typos-lsp`) via the mason-registry API, but only when the command is missing from PATH (mason v2 removed the `ensure_installed` option from core setup)
 - **mason-lspconfig** - Only adds servers (pyright, lua_ls, clangd, jsonls, yamlls, taplo) whose executable is missing from PATH

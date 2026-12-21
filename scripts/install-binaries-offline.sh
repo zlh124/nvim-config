@@ -2,7 +2,8 @@
 #
 # 从仓库内自带的离线包安装全部二进制工具，全程不访问网络。
 #
-# 离线包位置：vendor/offline/linux-x86_64/tools.tar.xz.part-*
+# 离线包位置：vendor/offline/<platform>/tools.tar.xz.part-*
+# <platform> 由 uname -m 决定：x86_64 -> linux-x86_64，aarch64 -> linux-arm64
 # 安装位置：  ${NVIM_TOOLS_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/tools}
 # Tree-sitter：${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site
 # Neovim 启动时由 lua/config/path.lua 把安装位置下的 bin 目录加入 PATH。
@@ -15,12 +16,21 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OFFLINE_DIR="$ROOT_DIR/vendor/offline"
-BUNDLE_DIR="${NVIM_OFFLINE_BUNDLE:-$OFFLINE_DIR/linux-x86_64}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 TOOLS_DIR="${NVIM_TOOLS_DIR:-$DATA_HOME/nvim/tools}"
 TOOLS_DIR="${TOOLS_DIR%/}"
 SITE_DIR="$DATA_HOME/nvim/site"
 FORCE=0
+
+detect_platform() {
+  case "$(uname -m)" in
+    x86_64 | amd64) printf 'linux-x86_64' ;;
+    aarch64 | arm64) printf 'linux-arm64' ;;
+    *) printf '' ;;
+  esac
+}
+PLATFORM="$(detect_platform)"
+BUNDLE_DIR="${NVIM_OFFLINE_BUNDLE:-$OFFLINE_DIR/${PLATFORM:-linux-x86_64}}"
 
 usage() {
   cat <<EOF
@@ -62,13 +72,20 @@ for arg in "$@"; do
   esac
 done
 
-if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
-  die "离线包仅适用于 Linux x86_64（检测到 $(uname -s) $(uname -m)）"
+if [[ "$(uname -s)" != "Linux" || -z "$PLATFORM" ]]; then
+  die "离线包仅支持 Linux x86_64 / arm64（检测到 $(uname -s) $(uname -m)）"
 fi
 
 for cmd in cp tar xz mktemp sha256sum uname; do
   command -v "$cmd" >/dev/null 2>&1 || die "缺少命令: $cmd"
 done
+
+if [[ ! -d "$OFFLINE_DIR" ]]; then
+  die "找不到 vendor/offline 子模块。请先执行: git submodule update --init --recursive"
+fi
+if [[ ! -d "$BUNDLE_DIR" ]]; then
+  die "找不到 $PLATFORM 离线包目录: $BUNDLE_DIR。请确认子模块已切换到对应分支: git -C vendor/offline fetch origin $PLATFORM && git -C vendor/offline checkout $PLATFORM"
+fi
 
 shopt -s nullglob
 PARTS=("$BUNDLE_DIR"/tools.tar.xz.part-*)
@@ -76,7 +93,7 @@ if (( ${#PARTS[@]} == 0 )); then
   if [[ -f "$BUNDLE_DIR/tools.tar.xz" ]]; then
     PARTS=("$BUNDLE_DIR/tools.tar.xz")
   else
-    die "找不到离线包: $BUNDLE_DIR/tools.tar.xz.part-*。如果这是刚克隆的主仓库，请先执行: git submodule update --init --recursive（需要能访问 nvim-offline-tools 仓库）。"
+    die "找不到离线包: $BUNDLE_DIR/tools.tar.xz.part-* 或 tools.tar.xz"
   fi
 fi
 
@@ -93,8 +110,8 @@ else
   warn "缺少校验文件 $checksum_file，跳过 SHA256 校验"
 fi
 
-[[ -d "$OFFLINE_DIR/parsers/linux-x86_64" ]] ||
-  die "找不到 Tree-sitter 解析器包 $OFFLINE_DIR/parsers/linux-x86_64。请更新 vendor/offline 子模块到包含 parsers/ 的版本。"
+[[ -d "$OFFLINE_DIR/parsers/$PLATFORM" ]] ||
+  die "找不到 Tree-sitter 解析器包 $OFFLINE_DIR/parsers/$PLATFORM。请确认子模块已切换到 $PLATFORM 分支，或更新 vendor/offline 子模块到包含 parsers/ 的版本。"
 
 # 检查可选运行时，不阻止安装；缺失只影响依赖它的工具
 if command -v node >/dev/null 2>&1; then
