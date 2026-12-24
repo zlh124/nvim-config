@@ -128,6 +128,7 @@ return {
 
 			vim.g.lightline = {
 				colorscheme = "onedark_custom",
+				enable = { statusline = 1, tabline = 0 },
 
 				separator = { left = "", right = "" },
 				subseparator = { left = "", right = "" },
