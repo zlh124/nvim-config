@@ -64,19 +64,4 @@ return {
     end,
   },
 
-  -- 将 mason 安装的 DAP adapter 自动配置到 nvim-dap
-  {
-    "jay-babu/mason-nvim-dap.nvim",
-    dependencies = {
-      "williamboman/mason.nvim",
-      "mfussenegger/nvim-dap",
-    },
-    config = function()
-      local ensure_installed = {}
-      if vim.fn.executable("codelldb") == 0 then
-        ensure_installed = { "codelldb" }
-      end
-      require("mason-nvim-dap").setup({ ensure_installed = ensure_installed })
-    end,
-  },
 }

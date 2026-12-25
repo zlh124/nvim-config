@@ -1,12 +1,12 @@
 # nvim 配置
 
-基于 lazy.nvim 的模块化 Neovim 配置，面向 Python、Lua、C/C++、JSON/YAML/TOML 开发。
+基于 lazy.nvim 的模块化 Neovim 配置，面向 Python、Lua、C/C++、JSON/YAML/TOML、XML 开发。
 
 ## 主要功能
 
 - LSP 与补全：Python、Lua、C/C++、JSON、YAML、TOML（nvim-cmp）
-- 调试：Python（debugpy）、C/C++（codelldb）
-- 格式化：conform.nvim（ruff/black、clang-format、stylua、prettier、jq、shfmt）
+- 调试：Python（debugpy）
+- 格式化：conform.nvim（ruff/black、clang-format、stylua、prettier、jq、shfmt、xmlformatter）
 - Tree-sitter 语法高亮与折叠（Neovim 内置，不需要 nvim-treesitter 插件）
 - 搜索与文件管理：Telescope、Oil
 - Git：Neogit

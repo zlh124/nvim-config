@@ -14,7 +14,8 @@ return {
                     -- jsonc 含注释，jq 无法处理，用 prettier（parser 由 .jsonc 扩展名自动推断）
                     jsonc = { "prettier" },
                     markdown = { "prettier_md" },
-                    sh = { "shfmt" }
+                    sh = { "shfmt" },
+                    xml = { "xmlformatter" }
                 },
 
                 formatters = {
@@ -31,6 +32,9 @@ return {
                     prettier_md = {
                         command = "prettier",
                         args = { "--tab-width", "4", "--stdin-filepath", "$FILENAME" },
+                    },
+                    xmlformatter = {
+                        prepend_args = { "--indent", "4", "--eof-newline" },
                     },
                 },
             })

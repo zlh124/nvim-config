@@ -12,6 +12,8 @@ local filetypes = {
 	markdown = "markdown",
 	java = "java",
 	yaml = "yaml",
+	xml = "xml",
+	dtd = "dtd",
 }
 
 -- 让其他插件和 vim.treesitter 也能解析这些 filetype 别名

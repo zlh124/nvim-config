@@ -53,7 +53,6 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 - **Windows offline installer** (`scripts/install-binaries-offline.ps1`) - Verifies and extracts `windows-x86_64/tools.zip.part-*` and installs all parsers, licenses, and sources from the Windows branch; requires PowerShell 5.1+, Node.js >= 18, and Python >= 3.10
 - **Mason v2** (`mason.lua`) - Fallback installer. Installs non-LSP tools (`clang-format`, `typos-lsp`) via the mason-registry API, but only when the command is missing from PATH (mason v2 removed the `ensure_installed` option from core setup)
 - **mason-lspconfig** - Only adds servers (pyright, lua_ls, clangd, jsonls, yamlls, taplo) whose executable is missing from PATH
-- **mason-nvim-dap** - Only installs codelldb when its executable is missing from PATH
 - **LSP Config** (`lsp.lua`) - Configures and enables pyright (auto-detects venv via `before_init`), lua_ls, clangd, jsonls, yamlls, taplo, and typos_lsp with nvim-cmp capabilities
 - Prefer the installer script; if it has not been run, Mason falls back to installing missing servers. Exact tool and parser versions are in the `vendor/offline` version manifests and `THIRD_PARTY_NOTICES.md`
 - Uses the new `vim.lsp.config()` and `vim.lsp.enable()` API (Neovim 0.11+)
@@ -66,7 +65,6 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 - **nvim-dap** (`dap.lua`) - Debug Adapter Protocol support
 - **nvim-dap-ui** - Automatic UI that opens/closes with debug sessions
 - **nvim-dap-python** - Uses the standalone `debugpy-adapter` binary (installed via uv, independent of any Python environment); test runner is pytest, with launch configurations for the current file / selected test / custom args
-- **codelldb** - C/C++/Rust debugging (installed by `scripts/install-binaries.sh` or by mason-nvim-dap as fallback)
 - Keybindings defined in `keymaps.lua`: F5 (continue), F10 (step over), F11 (step into), F12 (step out), `<leader>b` (breakpoint), `<leader>dr` (open REPL)
 
 ### Formatting
@@ -79,9 +77,11 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 - JSONC: prettier (comments/trailing commas; `--tab-width 4`; the built-in prettier formatter infers the jsonc parser from the `.jsonc` stdin filename)
 - Markdown: prettier via custom `prettier_md` formatter (`--tab-width 4`)
 - Shell: shfmt
+- XML: xmlformatter (`--indent 4 --eof-newline`)
 
 ### File Navigation
-- **Oil.nvim** (`oil.lua`) - Buffer-based file explorer, keybinding: `<leader>e`; `<leader>y`/`<leader>Y` copy cursor path (relative/absolute) to the `+` register
+- **Oil.nvim** (`oil.lua`) - Buffer-based file explorer; `gR` jumps to the project root; `<C-CR>` opens the current entry in a vertical split; `<S-CR>` opens it in a new tab; `<leader>y`/`<leader>Y` copy cursor path (relative/absolute) to the `+` register
+- **oil-bar.nvim** (`oil-bar.lua`) - Left persistent Oil sidebar, toggled with `<leader>e`; preserves edit-window width ratios when the sidebar opens or closes
 - **Telescope** (`telescope.lua`) - Fuzzy finder for files/grep/buffers/help
   - `<leader>ss` - find files (uses fd if available, falls back to ripgrep)
   - `<leader>sg` - live grep (requires ripgrep)
@@ -100,7 +100,7 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 
 ### Syntax & UI
 - **Treesitter** (`lua/config/treesitter.lua`) - Uses Neovim's built-in tree-sitter support (no nvim-treesitter plugin)
-  - Parsers: lua, python, c, cpp, bash, json, markdown, markdown_inline, java, yaml (jsonc uses the json parser via an explicit filetype alias)
+  - Parsers: lua, python, c, cpp, bash, json, markdown, markdown_inline, java, yaml, xml, dtd (jsonc uses the json parser via an explicit filetype alias)
   - The offline submodule pins these parser revisions (nvim-treesitter commit `4916d6592ede8c07973490d9322f187e07dfefac`) and includes the matching queries; the offline installer copies them to `stdpath("data")/site`
   - `FileType` autocmd calls `vim.treesitter.start()` for supported filetypes; `sh` maps to `bash` and `jsonc` maps to `json`
   - Indentation uses Neovim's filetype indentation; nvim-treesitter's `indentexpr` is no longer used
@@ -136,7 +136,7 @@ Space (`" "`) is the leader key.
 
 - `<leader>w` - Save file
 - `<leader>q` - Quit
-- `<leader>e` - Open Oil file explorer
+- `<leader>e` - Toggle the Oil sidebar
 - `gd` - Go to definition (LSP)
 - `gD` - Go to declaration (LSP)
 - `<A-S-f>` - Format buffer (manual, via conform.nvim)
@@ -166,11 +166,12 @@ Lazy.nvim will automatically detect and load it on next restart.
 Currently configured for:
 - **Python** - LSP (pyright), formatting (ruff/black), debugging (dap-python + debugpy-adapter)
 - **Lua** - LSP (lua_ls), formatting (stylua)
-- **C/C++** - LSP (clangd), formatting (clang-format), debugging (codelldb)
+- **C/C++** - LSP (clangd), formatting (clang-format)
 - **JSON** - LSP (jsonls), formatting (jq)
 - **JSONC** - LSP (jsonls), formatting (prettier); `*.jsonc` and `tsconfig.*.json` are detected as the jsonc filetype
 - **YAML** - LSP (yamlls)
 - **TOML** - LSP (taplo)
+- **XML** - Tree-sitter (xml/dtd) and formatting (xmlformatter)
 
 To add a new language:
 1. Add the server's package name → executable mapping to `lsp_commands` in `mason.lua`, and add the binary to `scripts/install-binaries.sh` if it isn't already installed there

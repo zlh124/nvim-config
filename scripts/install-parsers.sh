@@ -10,7 +10,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 SITE_DIR="$DATA_HOME/nvim/site"
-PARSERS=(lua python c cpp bash json markdown markdown_inline java yaml)
+PARSERS=(lua python c cpp bash json markdown markdown_inline java yaml xml dtd)
 
 detect_platform() {
   case "$(uname -m)" in

@@ -19,6 +19,16 @@ local function open_in_vertical_split()
     end)
 end
 
+local function go_to_project_root()
+    local oil = require("oil")
+    local dir = oil.get_current_dir()
+    if not dir then
+        return
+    end
+    local root = vim.fs.root(dir, { ".git", ".hg", ".svn" }) or vim.fn.getcwd()
+    oil.open(root)
+end
+
 return {
     {
         "stevearc/oil.nvim",
@@ -28,7 +38,10 @@ return {
                 signcolumn = "auto",
             },
             keymaps = {
-                ["gR"] = "actions.refresh",
+                ["gR"] = {
+                    callback = go_to_project_root,
+                    desc = "Go to project root",
+                },
                 ["<C-CR>"] = {
                     callback = open_in_vertical_split,
                     desc = "Open in vertical split",

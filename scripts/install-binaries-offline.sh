@@ -10,7 +10,7 @@
 #
 # 注意：运行时尚需要服务器自己提供 Node.js 和 Python 3：
 #   - Node.js >= 18：prettier / pyright / JSON LSP / YAML LSP
-#   - Python  >= 3.10：black / pytest / debugpy-adapter
+#   - Python  >= 3.10：black / pytest / debugpy-adapter / xmlformat
 # 脚本只安装工具本身，不包含这两个运行时。
 set -euo pipefail
 
@@ -126,10 +126,10 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then
   if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'; then
-    warn "Python 版本过低，需要 >= 3.10（black / pytest / debugpy-adapter 可能无法运行）"
+    warn "Python 版本过低，需要 >= 3.10（black / pytest / debugpy-adapter / xmlformat 可能无法运行）"
   fi
 else
-  warn "未找到 python3：black / pytest / debugpy-adapter 将无法运行"
+  warn "未找到 python3：black / pytest / debugpy-adapter / xmlformat 将无法运行"
 fi
 
 PARENT_DIR="$(dirname "$TOOLS_DIR")"
@@ -167,10 +167,10 @@ if [[ -f "$BUNDLE_DIR/versions.txt" ]]; then
 fi
 
 REQUIRED_COMMANDS=(
-  black clang-format clangd codelldb debugpy-adapter fd jq lazygit
+  black clang-format clangd debugpy-adapter fd jq lazygit
   lua-language-server prettier pyright pyright-langserver pytest rg
   ruff shfmt stylua taplo typos-lsp vscode-json-language-server
-  yaml-language-server
+  xmlformat yaml-language-server
 )
 for cmd in "${REQUIRED_COMMANDS[@]}"; do
   [[ -x "$WORK_DIR/bin/$cmd" ]] || die "离线包不完整，缺少可执行文件: $cmd"

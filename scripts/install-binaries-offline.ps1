@@ -108,7 +108,7 @@ try {
         Write-Warn 'PATH 中未找到 Node.js；prettier / pyright / JSON LSP / YAML LSP 需要 Node.js >= 18。'
     }
     if (-not (Get-Command python -ErrorAction SilentlyContinue) -and -not (Get-Command py -ErrorAction SilentlyContinue)) {
-        Write-Warn 'PATH 中未找到 Python；black / pytest / debugpy-adapter 需要 Python >= 3.10。'
+        Write-Warn 'PATH 中未找到 Python；black / pytest / debugpy-adapter / xmlformat 需要 Python >= 3.10。'
     }
 
     $HashLine = Get-Content -LiteralPath $ShaFile -TotalCount 1
@@ -180,7 +180,6 @@ try {
         'black.cmd',
         'clang-format.exe',
         'clangd.cmd',
-        'codelldb.cmd',
         'debugpy-adapter.cmd',
         'fd.exe',
         'jq.exe',
@@ -197,6 +196,7 @@ try {
         'taplo.exe',
         'typos-lsp.exe',
         'vscode-json-language-server.cmd',
+        'xmlformat.cmd',
         'yaml-language-server.cmd'
     )
     $WorkBin = Join-Path $WorkDir 'bin'
@@ -223,7 +223,7 @@ try {
     $WorkDir = $null
 
     Write-Info '安装 Tree-sitter 解析器'
-    $ParserLanguages = @('lua', 'python', 'c', 'cpp', 'bash', 'json', 'markdown', 'markdown_inline', 'java', 'yaml')
+    $ParserLanguages = @('lua', 'python', 'c', 'cpp', 'bash', 'json', 'markdown', 'markdown_inline', 'java', 'yaml', 'xml', 'dtd')
     $ParserBinSrc = Join-Path $ParserDir 'parser'
     $ParserInfoSrc = Join-Path $ParserDir 'parser-info'
     $ParserQueriesSrc = Join-Path $ParserDir 'queries'

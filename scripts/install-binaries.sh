@@ -239,6 +239,7 @@ install_uv_tool black black
 install_uv_tool debugpy debugpy-adapter
 install_uv_tool pytest pytest
 install_uv_tool clang-format clang-format
+install_uv_tool xmlformatter xmlformat
 
 install_npm_tools
 
@@ -249,7 +250,6 @@ GITHUB_TOOLS=(
   "clangd|clangd/clangd|clangd-linux-{ver}.zip|zip|clangd_{ver}/bin/clangd|tree"
   "taplo|tamasfe/taplo|taplo-linux-x86_64.gz|gz|-|file"
   "typos-lsp|tekumara/typos-lsp|typos-lsp-{tag}-x86_64-unknown-linux-musl.tar.gz|tar|typos-lsp|file"
-  "codelldb|vadimcn/codelldb|codelldb-linux-x64.vsix|zip|extension/adapter/codelldb|tree"
   "lazygit|jesseduffield/lazygit|lazygit_{ver}_linux_x86_64.tar.gz|tar|lazygit|file"
   "stylua|JohnnyMorganz/StyLua|stylua-linux-x86_64.zip|zip|stylua|file"
   "jq|jqlang/jq|jq-linux-amd64|raw|-|file"
