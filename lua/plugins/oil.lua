@@ -1,3 +1,24 @@
+local function find_oil_sidebar()
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        local ok, is_sidebar = pcall(vim.api.nvim_win_get_var, win, "oil_sidebar")
+        if ok and is_sidebar then
+            return win
+        end
+    end
+end
+
+local function open_in_vertical_split()
+    local sidebar = find_oil_sidebar()
+    if sidebar then
+        vim.wo[sidebar].winfixwidth = true
+    end
+    require("oil").select({ vertical = true, split = "belowright" }, function(err)
+        if not err then
+            vim.cmd("wincmd =")
+        end
+    end)
+end
+
 return {
     {
         "stevearc/oil.nvim",
@@ -5,6 +26,18 @@ return {
         opts = {
             win_options = {
                 signcolumn = "auto",
+            },
+            keymaps = {
+                ["gR"] = "actions.refresh",
+                ["<C-CR>"] = {
+                    callback = open_in_vertical_split,
+                    desc = "Open in vertical split",
+                },
+                ["<S-CR>"] = {
+                    "actions.select",
+                    opts = { tab = true },
+                    desc = "Open in new tab",
+                },
             },
         },
         config = function(_, opts)

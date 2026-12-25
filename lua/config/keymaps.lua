@@ -1,6 +1,6 @@
 vim.keymap.set("n", "<leader>w", "<cmd>w<cr>")
 vim.keymap.set("n", "<leader>q", "<cmd>q<cr>")
-vim.keymap.set("n", "<leader>e", "<cmd>Oil<cr>")
+-- <leader>e 由 oil-bar.nvim 提供，用于切换左侧 Oil 侧栏
 
 vim.keymap.set("n", "gd", vim.lsp.buf.definition, { desc = "Go to definition" })
 vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { desc = "Go to declaration" })
@@ -48,10 +48,3 @@ vim.keymap.set("n", "<leader>ss", "<cmd>Telescope find_files<cr>")
 vim.keymap.set("n", "<leader>sg", "<cmd>Telescope live_grep<cr>")
 vim.keymap.set("n", "<leader>sb", "<cmd>Telescope buffers<cr>")
 vim.keymap.set("n", "<leader>sh", "<cmd>Telescope help_tags<cr>")
-
--- oil
-require("oil").setup({
-    keymaps = {
-        ["gR"] = "actions.refresh",
-    },
-})

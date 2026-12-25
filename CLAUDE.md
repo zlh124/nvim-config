@@ -8,6 +8,7 @@ This is a Neovim configuration using **lazy.nvim** as the plugin manager. The co
 
 - `init.lua` - Entry point that loads config modules in order: path → options → treesitter → ime → lazy → session → keymaps → wrap
 - `lua/config/` - Core configuration (path injection, options, built-in treesitter setup, keymaps, lazy setup, ime auto-switching, session persistence)
+
 - `lua/plugins/` - Plugin specifications (each file returns a lazy.nvim plugin spec)
 - `scripts/install-binaries.sh` - Installs all required binaries into a user-local tools directory
 - `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network); auto-detects Linux x86_64 / arm64
