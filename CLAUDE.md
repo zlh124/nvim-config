@@ -97,6 +97,7 @@ and parsers into `stdpath("data")/site` using the same bundled versions.
 
 ### Terminal
 - **ToggleTerm** (`terminal.lua`) - Integrated terminal
+- On Windows, prefers PowerShell 7 (`pwsh`) and falls back to `cmd.exe`; also updates Neovim's `shell` / `shellcmdflag` / quoting options for ToggleTerm
 - `<C-\>` toggles terminal (works in normal and terminal mode; `<esc>` in terminal mode)
 - Floating lazygit terminal (function `_LAZYGIT_TOGGLE()` available)
 
