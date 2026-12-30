@@ -14,6 +14,8 @@ This is a Neovim configuration using **lazy.nvim** as the plugin manager. The co
 - `scripts/install-binaries-offline.sh` - Installs the same tools from the offline submodule (no network); auto-detects Linux x86_64 / arm64
 - `scripts/install-parsers.sh` - Copies the prebuilt Tree-sitter parsers, queries, and revision metadata for the detected Linux architecture into `stdpath("data")/site`
 - `scripts/install-binaries-offline.ps1` - Windows x86_64 equivalent of the offline installer; installs tools, parsers, licenses, and sources from the `windows-x86_64` submodule branch
+- `scripts/export-offline-bundle.py` - On a networked machine, switches `vendor/offline` to the target platform branch, runs headless Neovim (`Lazy! install` / `Lazy! load all`), and packages the config directory plus the lazy.nvim plugin directory
+- `scripts/import-offline-bundle.py` - On the target machine, validates the bundle platform and extracts the config and lazy.nvim plugin directories to `stdpath("config")` / `stdpath("data")/lazy`, backing up existing directories
 - `vendor/offline/` - git submodule pointing to the `nvim-offline-tools` repository; its default `linux-x86_64` branch contains `linux-x86_64/` payload parts, `parsers/linux-x86_64/`, `licenses/`, `sources/`, `versions.txt`, and `THIRD_PARTY_NOTICES.md`; its `linux-arm64` and `windows-x86_64` branches contain the corresponding platform payloads
 
 ### Plugin Loading
