@@ -92,7 +92,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-binaries-offline.ps1
 ```bash
 cd ~/.config/nvim
 python3 scripts/export-offline-bundle.py linux-x86_64
-# 输出: ~/nvim-offline-bundle-linux-x86_64.tar.xz
+# 默认输出: ./nvim-offline-bundle-linux-x86_64.tar.xz
+
+# 指定压缩包目标文件夹
+python3 scripts/export-offline-bundle.py linux-x86_64 ~/bundles
 ```
 
 平台参数支持：
@@ -105,6 +108,8 @@ python3 scripts/export-offline-bundle.py linux-x86_64
 
 - `config/`：当前配置目录，排除 `.git` 和 `__pycache__`
 - `lazy/`：完整的 lazy.nvim 插件目录，保留插件的 `.git`
+
+压缩包默认写入当前终端的 `pwd`；第二个参数可以指定目标文件夹，该文件夹不存在时会自动创建。输出目录中已有的 `nvim-offline-bundle-*.tar.xz` 不会被再次打进压缩包。
 
 Windows 目标的压缩包会把插件目录中的符号链接展开为普通文件；Linux 目标保留符号链接。压缩包不包含 Neovim 本体、Node.js、Python，也不包含已经安装到 data 目录的 tools/site；目标机器的离线工具安装仍由平台对应的离线安装脚本完成。
 

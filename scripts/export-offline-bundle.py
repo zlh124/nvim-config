@@ -3,12 +3,15 @@
 
 用法:
     python3 scripts/export-offline-bundle.py linux-x86_64
+    python3 scripts/export-offline-bundle.py linux-x86_64 /tmp/bundles
+    python3 scripts/export-offline-bundle.py windows x86 /tmp/bundles
 
 脚本会：
 1. 把 vendor/offline 子模块切换到目标平台分支；
 2. 用 headless nvim 安装并加载全部插件；
 3. 把配置目录（不含 .git）和 lazy.nvim 插件目录打包为
-   ~/nvim-offline-bundle-<platform>.tar.xz。
+   <输出文件夹>/nvim-offline-bundle-<platform>.tar.xz；未指定输出文件夹时
+   使用当前工作目录。
 """
 
 from __future__ import annotations
@@ -56,14 +59,18 @@ PLATFORM_HELP = """目标平台:
 
 
 def normalize_platform(parts: list[str]) -> str:
-    raw = "-".join(parts).strip().lower().replace("_", "-").replace(" ", "-")
-    raw = "-".join(part for part in raw.split("-") if part)
-    platform = PLATFORM_ALIASES.get(raw)
+    platform = lookup_platform(parts)
     if not platform:
         raise SystemExit(
             f"不支持的平台: {' '.join(parts)!r}\n\n{PLATFORM_HELP}"
         )
     return platform
+
+
+def lookup_platform(parts: list[str]) -> str | None:
+    raw = "-".join(parts).strip().lower().replace("_", "-").replace(" ", "-")
+    raw = "-".join(part for part in raw.split("-") if part)
+    return PLATFORM_ALIASES.get(raw)
 
 
 def find_nvim() -> str:
@@ -228,10 +235,19 @@ def add_tree(
     arcname: str,
     *,
     excluded_names: set[str],
+    skip_paths: set[str],
+    exclude_bundle_archives: bool,
     dereference: bool,
     seen: set[str],
 ) -> None:
+    if path_key(src) in skip_paths:
+        return
     if src.name in excluded_names:
+        return
+    if exclude_bundle_archives and src.is_file() and (
+        src.name.startswith("nvim-offline-bundle-")
+        and (src.name.endswith(".tar.xz") or src.name.endswith(".tar.xz.part"))
+    ):
         return
 
     if src.is_symlink() and not dereference:
@@ -250,6 +266,8 @@ def add_tree(
                 child,
                 f"{arcname}/{child.name}",
                 excluded_names=excluded_names,
+                skip_paths=skip_paths,
+                exclude_bundle_archives=exclude_bundle_archives,
                 dereference=dereference,
                 seen=seen,
             )
@@ -257,6 +275,10 @@ def add_tree(
         return
 
     tar.add(src, arcname=arcname, recursive=False)
+
+
+def path_key(path: Path) -> str:
+    return os.path.normcase(os.path.realpath(str(path)))
 
 
 def write_manifest(tar: tarfile.TarFile, manifest: dict) -> None:
@@ -292,6 +314,7 @@ def create_bundle(
     dereference = target_platform == "windows-x86_64"
     partial = output.with_name(output.name + ".part")
     output.parent.mkdir(parents=True, exist_ok=True)
+    skip_paths = {path_key(output), path_key(partial)}
 
     print(f"打包中: {output}", flush=True)
     try:
@@ -307,6 +330,8 @@ def create_bundle(
                 config_dir,
                 "config",
                 excluded_names={".git", "__pycache__"},
+                skip_paths=skip_paths,
+                exclude_bundle_archives=True,
                 dereference=dereference,
                 seen=set(),
             )
@@ -315,6 +340,8 @@ def create_bundle(
                 lazy_dir,
                 "lazy",
                 excluded_names=set(),
+                skip_paths=skip_paths,
+                exclude_bundle_archives=True,
                 dereference=dereference,
                 seen=set(),
             )
@@ -327,19 +354,51 @@ def create_bundle(
     print(f"打包完成: {output} ({size_mb:.1f} MiB)", flush=True)
 
 
-def main() -> int:
+def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="打包 Neovim 配置、离线工具子模块和 lazy.nvim 插件",
         epilog=PLATFORM_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("platform", nargs="+", help="目标平台，例如 linux-x86_64")
-    args = parser.parse_args()
+    parser.add_argument(
+        "platform",
+        help="目标平台，例如 linux-x86_64；也可写 windows x86",
+    )
+    parser.add_argument(
+        "output",
+        nargs="?",
+        help="压缩包目标文件夹；默认当前工作目录",
+    )
 
-    target_platform = normalize_platform(args.platform)
+    raw = list(argv)
+    # 允许平台写成多个词（如 windows x86）而不必加引号。
+    # 找到最长的合法平台前缀，剩下的参数合并为输出文件夹。
+    for size in range(len(raw), 0, -1):
+        platform = lookup_platform(raw[:size])
+        if platform:
+            remainder = raw[size:]
+            raw = [platform]
+            if remainder:
+                raw.append(" ".join(remainder))
+            break
+
+    args = parser.parse_args(raw)
+    args.platform = normalize_platform([args.platform])
+    return args
+
+
+def main() -> int:
+    args = parse_args(sys.argv[1:])
+
+    target_platform = args.platform
     branch = target_platform
     nvim = find_nvim()
     git = find_git()
+
+    output_dir = Path(args.output).expanduser() if args.output else Path.cwd()
+    if output_dir.exists() and not output_dir.is_dir():
+        raise SystemExit(f"压缩包目标路径不是文件夹: {output_dir}")
+    output_dir = output_dir.resolve()
 
     nvim_config, nvim_data = get_nvim_stdpaths(nvim)
     config_dir = Path(__file__).resolve().parents[1]
@@ -359,16 +418,7 @@ def main() -> int:
     run_lazy(nvim, config_dir, "load all")
     plugin_count = check_plugins_installed(lazy_dir, config_dir)
 
-    output = Path.home() / f"nvim-offline-bundle-{target_platform}.tar.xz"
-    for source_dir in (config_dir, lazy_dir):
-        try:
-            output.resolve().relative_to(source_dir.resolve())
-        except ValueError:
-            continue
-        raise SystemExit(
-            f"输出压缩包不能位于要打包的目录内: {output}\n"
-            f"请调整 HOME 或运行环境，避免把压缩包打进配置/插件目录。"
-        )
+    output = output_dir / f"nvim-offline-bundle-{target_platform}.tar.xz"
 
     create_bundle(
         output,
