@@ -10,7 +10,7 @@
 1. 把 vendor/offline 子模块切换到目标平台分支；
 2. 用 headless nvim 安装并加载全部插件；
 3. 把配置目录（不含 .git）和 lazy.nvim 插件目录打包为内层
-   nvim-offline-bundle-<platform>.tar.xz；
+   nvim-offline-bundle-<platform>.tar.xz，并把其中的 .sh/.py 统一转为 LF；
 4. 生成外层安装包 <输出文件夹>/nvim-offline-installer-<platform>.tar.xz，
    根目录包含 import-offline-bundle.py 和内层压缩包。未指定输出文件夹时
    使用当前工作目录。
@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 BUNDLE_FORMAT = 1
+SCRIPT_SUFFIXES = {".sh", ".py"}
 
 PLATFORM_ALIASES = {
     "linux-x86_64": "linux-x86_64",
@@ -280,6 +281,22 @@ def add_tree(
         seen.remove(real)
         return
 
+    add_file(tar, src, arcname, normalize_lf=True)
+
+
+def add_file(
+    tar: tarfile.TarFile,
+    src: Path,
+    arcname: str,
+    *,
+    normalize_lf: bool,
+) -> None:
+    if normalize_lf and src.suffix.lower() in SCRIPT_SUFFIXES:
+        info = tar.gettarinfo(str(src), arcname=arcname)
+        data = src.read_bytes().replace(b"\r\n", b"\n")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+        return
     tar.add(src, arcname=arcname, recursive=False)
 
 
@@ -375,7 +392,12 @@ def create_installer(output: Path, payload: Path, import_script: Path) -> None:
             format=tarfile.PAX_FORMAT,
             preset=1,
         ) as tar:
-            tar.add(import_script, arcname="import-offline-bundle.py")
+            add_file(
+                tar,
+                import_script,
+                "import-offline-bundle.py",
+                normalize_lf=True,
+            )
             tar.add(payload, arcname=payload.name)
         os.replace(partial, output)
     finally:
