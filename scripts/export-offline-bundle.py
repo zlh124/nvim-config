@@ -9,8 +9,10 @@
 脚本会：
 1. 把 vendor/offline 子模块切换到目标平台分支；
 2. 用 headless nvim 安装并加载全部插件；
-3. 把配置目录（不含 .git）和 lazy.nvim 插件目录打包为
-   <输出文件夹>/nvim-offline-bundle-<platform>.tar.xz；未指定输出文件夹时
+3. 把配置目录（不含 .git）和 lazy.nvim 插件目录打包为内层
+   nvim-offline-bundle-<platform>.tar.xz；
+4. 生成外层安装包 <输出文件夹>/nvim-offline-installer-<platform>.tar.xz，
+   根目录包含 import-offline-bundle.py 和内层压缩包。未指定输出文件夹时
    使用当前工作目录。
 """
 
@@ -25,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -245,7 +248,10 @@ def add_tree(
     if src.name in excluded_names:
         return
     if exclude_bundle_archives and src.is_file() and (
-        src.name.startswith("nvim-offline-bundle-")
+        (
+            src.name.startswith("nvim-offline-bundle-")
+            or src.name.startswith("nvim-offline-installer-")
+        )
         and (src.name.endswith(".tar.xz") or src.name.endswith(".tar.xz.part"))
     ):
         return
@@ -290,7 +296,7 @@ def write_manifest(tar: tarfile.TarFile, manifest: dict) -> None:
     tar.addfile(info, io.BytesIO(payload))
 
 
-def create_bundle(
+def create_payload(
     output: Path,
     config_dir: Path,
     lazy_dir: Path,
@@ -316,7 +322,7 @@ def create_bundle(
     output.parent.mkdir(parents=True, exist_ok=True)
     skip_paths = {path_key(output), path_key(partial)}
 
-    print(f"打包中: {output}", flush=True)
+    print("打包配置与插件...", flush=True)
     try:
         with tarfile.open(
             partial,
@@ -351,7 +357,33 @@ def create_bundle(
             partial.unlink()
 
     size_mb = output.stat().st_size / 1024 / 1024
-    print(f"打包完成: {output} ({size_mb:.1f} MiB)", flush=True)
+    print(f"内层包完成 ({size_mb:.1f} MiB)", flush=True)
+
+
+def create_installer(output: Path, payload: Path, import_script: Path) -> None:
+    if not import_script.is_file():
+        raise SystemExit(f"未找到导入脚本: {import_script}")
+
+    partial = output.with_name(output.name + ".part")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    print(f"打包安装包: {output}", flush=True)
+    try:
+        # 内层已经是 xz 压缩包，外层使用低压缩级别即可，避免重复压缩耗时。
+        with tarfile.open(
+            partial,
+            "w:xz",
+            format=tarfile.PAX_FORMAT,
+            preset=1,
+        ) as tar:
+            tar.add(import_script, arcname="import-offline-bundle.py")
+            tar.add(payload, arcname=payload.name)
+        os.replace(partial, output)
+    finally:
+        if partial.exists():
+            partial.unlink()
+
+    size_mb = output.stat().st_size / 1024 / 1024
+    print(f"安装包完成: {output} ({size_mb:.1f} MiB)", flush=True)
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
@@ -418,17 +450,23 @@ def main() -> int:
     run_lazy(nvim, config_dir, "load all")
     plugin_count = check_plugins_installed(lazy_dir, config_dir)
 
-    output = output_dir / f"nvim-offline-bundle-{target_platform}.tar.xz"
+    output = output_dir / f"nvim-offline-installer-{target_platform}.tar.xz"
+    import_script = Path(__file__).with_name("import-offline-bundle.py")
+    payload_name = f"nvim-offline-bundle-{target_platform}.tar.xz"
 
-    create_bundle(
-        output,
-        config_dir,
-        lazy_dir,
-        target_platform,
-        branch,
-        plugin_count,
-    )
-    print("下一步: 把该压缩包复制到目标机器，运行 scripts/import-offline-bundle.py 导入。")
+    with tempfile.TemporaryDirectory(prefix="nvim-offline-payload-") as temp:
+        payload = Path(temp) / payload_name
+        create_payload(
+            payload,
+            config_dir,
+            lazy_dir,
+            target_platform,
+            branch,
+            plugin_count,
+        )
+        create_installer(output, payload, import_script)
+
+    print("下一步: 把安装包复制到目标机器，解压后运行 import-offline-bundle.py 导入。")
     return 0
 
 

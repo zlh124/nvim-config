@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""把 export-offline-bundle.py 生成的压缩包解压到当前用户的 Neovim 目录。
+"""把离线 bundle 解压到当前用户的 Neovim 目录。
 
 用法:
     python3 scripts/import-offline-bundle.py [bundle.tar.xz]
+
+export-offline-bundle.py 会生成外层安装包；解开安装包后，根目录中会有
+import-offline-bundle.py 和 nvim-offline-bundle-*.tar.xz，直接运行本脚本即可。
 
 未指定压缩包时，会在当前目录和用户主目录中查找
 nvim-offline-bundle-*.tar.xz。目标配置目录和 lazy.nvim 插件目录如果已存在，
@@ -133,7 +136,19 @@ def find_archive(explicit: str | None, platform: str) -> Path:
 def read_manifest(archive: Path) -> dict:
     try:
         with tarfile.open(archive, "r:xz") as tf:
-            member = tf.getmember("manifest.json")
+            try:
+                member = tf.getmember("manifest.json")
+            except KeyError:
+                names = tf.getnames()
+                if "import-offline-bundle.py" in names and any(
+                    name.startswith("nvim-offline-bundle-") and name.endswith(".tar.xz")
+                    for name in names
+                ):
+                    raise SystemExit(
+                        "这是外层安装包，请先解压它，然后运行根目录中的 "
+                        "import-offline-bundle.py。"
+                    )
+                raise
             fileobj = tf.extractfile(member)
             if fileobj is None:
                 raise SystemExit("压缩包中的 manifest.json 不是普通文件")

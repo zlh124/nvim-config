@@ -92,7 +92,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-binaries-offline.ps1
 ```bash
 cd ~/.config/nvim
 python3 scripts/export-offline-bundle.py linux-x86_64
-# 默认输出: ./nvim-offline-bundle-linux-x86_64.tar.xz
+# 默认输出: ./nvim-offline-installer-linux-x86_64.tar.xz
 
 # 指定压缩包目标文件夹
 python3 scripts/export-offline-bundle.py linux-x86_64 ~/bundles
@@ -109,15 +109,25 @@ python3 scripts/export-offline-bundle.py linux-x86_64 ~/bundles
 - `config/`：当前配置目录，排除 `.git` 和 `__pycache__`
 - `lazy/`：完整的 lazy.nvim 插件目录，保留插件的 `.git`
 
-压缩包默认写入当前终端的 `pwd`；第二个参数可以指定目标文件夹，该文件夹不存在时会自动创建。输出目录中已有的 `nvim-offline-bundle-*.tar.xz` 不会被再次打进压缩包。
+安装包默认写入当前终端的 `pwd`；第二个参数可以指定目标文件夹，该文件夹不存在时会自动创建。输出目录中已有的 `nvim-offline-bundle-*.tar.xz` 和 `nvim-offline-installer-*.tar.xz` 不会被再次打进压缩包。
 
 Windows 目标的压缩包会把插件目录中的符号链接展开为普通文件；Linux 目标保留符号链接。压缩包不包含 Neovim 本体、Node.js、Python，也不包含已经安装到 data 目录的 tools/site；目标机器的离线工具安装仍由平台对应的离线安装脚本完成。
 
-在目标机器上，把 `scripts/import-offline-bundle.py` 和压缩包复制过去后执行：
+外层安装包的根目录只有两个文件：
+
+```text
+import-offline-bundle.py
+nvim-offline-bundle-linux-x86_64.tar.xz
+```
+
+在目标机器上解压外层安装包，然后直接运行：
 
 ```bash
-python3 scripts/import-offline-bundle.py ~/nvim-offline-bundle-linux-x86_64.tar.xz
+tar -xf nvim-offline-installer-linux-x86_64.tar.xz
+python3 import-offline-bundle.py
 ```
+
+Windows 上可以使用 Windows 10+ 自带的 `tar -xf`，或用 7-Zip 解压安装包。
 
 不传压缩包路径时，脚本会在当前目录和用户主目录查找 `nvim-offline-bundle-*.tar.xz`。导入会校验目标平台，并把现有的配置目录和 lazy 目录改名为 `.bak.<时间戳>` 备份后，再解压到当前用户的 `stdpath("config")` 和 `stdpath("data")/lazy`。Windows 上建议从用户主目录运行，避免目标目录被当前 shell 占用。
 
